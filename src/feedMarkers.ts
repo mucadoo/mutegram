@@ -28,6 +28,7 @@ const HIDDEN_STORY_ATTRS =
   '[data-mutegram-seen-story], [data-mutegram-muted-story], [data-mutegram-muted-stories]';
 
 const ATTRS = [
+  'data-mutegram-reels-nav',
   'data-mutegram-follow-suggestions',
   'data-mutegram-seen-story',
   'data-mutegram-muted-stories',
@@ -40,6 +41,7 @@ const ATTRS = [
 const MAX_SUGGESTION_PROFILE_LINKS = 40;
 
 type MarkerOptions = {
+  reelsNav: boolean;
   followSuggestions: boolean;
   allStories: boolean;
   seenStories: boolean;
@@ -49,6 +51,7 @@ type MarkerOptions = {
 
 let observer: MutationObserver | null = null;
 let options: MarkerOptions = {
+  reelsNav: false,
   followSuggestions: false,
   allStories: false,
   seenStories: false,
@@ -59,6 +62,7 @@ let scheduled = false;
 
 function anyEnabled(): boolean {
   return (
+    options.reelsNav ||
     options.followSuggestions ||
     options.allStories ||
     options.seenStories ||
@@ -118,6 +122,72 @@ function profileLinkCount(el: Element): number {
     if (/^\/[A-Za-z0-9._]+\/?$/.test(href)) count += 1;
   }
   return count;
+}
+
+
+function isExactReelsTabHref(href: string): boolean {
+  try {
+    const u = new URL(href, location.origin);
+    const path = u.pathname.replace(/\/+$/, '') || '/';
+    return path === '/reels';
+  } catch {
+    return href === '/reels' || href === '/reels/';
+  }
+}
+
+/** Sidebar Reels tab only — never climb into feed articles. */
+function markReelsNav(root: ParentNode): void {
+  if (!options.reelsNav) return;
+
+  for (const link of root.querySelectorAll('a[href]')) {
+    if (!(link instanceof HTMLElement)) continue;
+    if (link.closest('article')) continue;
+    const href = link.getAttribute('href') || '';
+    if (!isExactReelsTabHref(href)) continue;
+
+    // Prefer the icon+label row, but stop before nav/main roots.
+    let node: HTMLElement = link;
+    for (let i = 0; i < 6; i++) {
+      const parentEl = node.parentElement;
+      if (!parentEl) break;
+      if (parentEl.matches('nav, body, html, main, [role="navigation"], [role="main"]')) break;
+      if (parentEl.querySelector('article')) break;
+      // Stop if parent also contains other primary nav destinations (Home, etc.)
+      const siblingTabs = parentEl.querySelectorAll(
+        'a[href="/"], a[href="/direct/inbox/"], a[href="/explore/"], a[href="/reels/"], a[href="/reels"]',
+      ).length;
+      if (siblingTabs > 1) break;
+      node = parentEl;
+    }
+    markLoose(node, 'data-mutegram-reels-nav');
+  }
+
+  // Collapsed sidebar: icon-only with aria-label Reels, still not in feed
+  for (const svg of root.querySelectorAll('svg[aria-label="Reels"], svg[aria-label="Reels" i]')) {
+    if (!(svg instanceof SVGElement)) continue;
+    if (svg.closest('article, main[role="main"] article')) continue;
+    const link =
+      (svg.closest('a[href]') as HTMLElement | null) ||
+      (svg.closest('[role="link"], [role="button"]') as HTMLElement | null);
+    if (!link) continue;
+    if (link.closest('article')) continue;
+    const href = link.getAttribute('href');
+    if (href && !isExactReelsTabHref(href) && href !== '#') continue;
+
+    let node: HTMLElement = link;
+    for (let i = 0; i < 6; i++) {
+      const parentEl = node.parentElement;
+      if (!parentEl) break;
+      if (parentEl.matches('nav, body, html, main, [role="navigation"], [role="main"]')) break;
+      if (parentEl.querySelector('article')) break;
+      const siblingTabs = parentEl.querySelectorAll(
+        'a[href="/"], a[href="/direct/inbox/"], a[href="/explore/"]',
+      ).length;
+      if (siblingTabs > 0) break;
+      node = parentEl;
+    }
+    markLoose(node, 'data-mutegram-reels-nav');
+  }
 }
 
 function markFollowSuggestions(root: ParentNode): void {
@@ -506,6 +576,7 @@ function markAlsoFromMeta(root: ParentNode): void {
 function scan(root: ParentNode = document): void {
   if (!anyEnabled()) return;
   clearMarks(root);
+  markReelsNav(root);
   markFollowSuggestions(root);
 
   const tray = findStoryTray(root);

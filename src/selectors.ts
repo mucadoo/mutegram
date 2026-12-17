@@ -5,14 +5,17 @@ import type { Feature } from './shared';
  * Prefer aria-labels and href paths — Instagram’s hashed class names change often.
  *
  * Text-labeled modules are stamped by `feedMarkers.ts` with data-mutegram-* attrs.
+ *
+ * Reels: NEVER match /reel/<id> or /reels/<id> — those are single posts / share URLs
+ * in the home feed. Only the sidebar tab + exact /reels doomscroll page.
  */
 export const HIDE_SELECTORS: Partial<Record<Feature, string[]>> = {
   reels: [
+    // Exact tab URLs only (not /reels/<shortcode>)
     'a[href="/reels/"]',
     'a[href="/reels"]',
-    'a[href^="/reels/"]',
-    'a:has(svg[aria-label="Reels"])',
-    'svg[aria-label="Reels"]',
+    // Nav row stamped by feedMarkers (safe climb from the tab link)
+    '[data-mutegram-reels-nav]',
   ],
   followSuggestions: [
     '[data-mutegram-follow-suggestions]',

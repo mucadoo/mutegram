@@ -27,6 +27,7 @@ function buildCss(settings: Settings): string {
     rules.push(TRAY_COLLAPSE_CSS.trim());
   }
 
+  // Exact /reels doomscroll surface only — never /reel/<id> or /reels/<id>.
   if (settings.reels) {
     rules.push(`html[data-mutegram-path="reels"] main[role="main"] {
   display: none !important;
@@ -37,8 +38,9 @@ function buildCss(settings: Settings): string {
 }
 
 function syncPathAttr(): void {
+  // Only the Reels tab index (/reels or /reels/), not /reels/<shortcode> or /reel/<id>.
   const path = location.pathname.replace(/\/+$/, '') || '/';
-  const mode = path === '/reels' || path.startsWith('/reels/') ? 'reels' : 'other';
+  const mode = path === '/reels' ? 'reels' : 'other';
   document.documentElement.setAttribute('data-mutegram-path', mode);
 }
 
@@ -46,6 +48,7 @@ function applySettings(settings: Settings): void {
   syncPathAttr();
   applyCss(buildCss(settings));
   configureFeedMarkers({
+    reelsNav: settings.enabled && settings.reels,
     followSuggestions: settings.enabled && settings.followSuggestions,
     allStories: settings.enabled && settings.allStories,
     seenStories: settings.enabled && settings.seenStories,
