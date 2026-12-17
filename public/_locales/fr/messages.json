@@ -1,34 +1,98 @@
 {
-  "extName": { "message": "MuteGram" },
-  "extDescription": { "message": "Désencombre Instagram : masquez Reels, suggestions de suivi et stories en sourdine." },
-  "actionTitle": { "message": "MuteGram" },
-  "reset": { "message": "Réinitialiser" },
-  "masterToggleTitle": { "message": "Activer ou mettre MuteGram en pause" },
-  "modeFeatures": { "message": "Fonctions" },
-  "modeSettings": { "message": "Paramètres" },
-  "settingsBtnTitle": { "message": "Paramètres" },
-  "searchPlaceholder": { "message": "Rechercher des options" },
-  "tabAll": { "message": "Tout" },
-  "categoryFeed": { "message": "Fil" },
-  "noMatchingOptions": { "message": "Aucune option correspondante." },
-  "feature_reels_label": { "message": "Masquer les Reels" },
-  "feature_reels_description": { "message": "Retire les Reels de la navigation, des rayons du fil et de la page /reels" },
-  "feature_followSuggestions_label": { "message": "Masquer les suggestions de suivi" },
-  "feature_followSuggestions_description": { "message": "Masque « Suggestions pour vous » dans la barre latérale et le fil" },
-  "feature_mutedStories_label": { "message": "Masquer les stories en sourdine" },
-  "feature_mutedStories_description": { "message": "Masque la section Comptes en sourdine à la fin du plateau de Stories" },
-  "languageLabel": { "message": "Langue" },
-  "lang_en": { "message": "English" },
-  "lang_pt_BR": { "message": "Português (Brasil)" },
-  "lang_es": { "message": "Español" },
-  "lang_it": { "message": "Italiano" },
-  "lang_fr": { "message": "Français" },
-  "themeLabel": { "message": "Apparence" },
-  "themeSystem": { "message": "Système" },
-  "themeLight": { "message": "Clair" },
-  "themeDark": { "message": "Sombre" },
-  "popupSizeLabel": { "message": "Taille du popup" },
-  "popupSizeCompact": { "message": "Compact" },
-  "popupSizeComfortable": { "message": "Confortable" },
-  "popupSizeRoomy": { "message": "Spacieux" }
+  "extName": {
+    "message": "MuteGram"
+  },
+  "extDescription": {
+    "message": "Désencombre Instagram : masquez l’onglet/page Reels, les suggestions de suivi et les stories en sourdine."
+  },
+  "actionTitle": {
+    "message": "MuteGram"
+  },
+  "reset": {
+    "message": "Réinitialiser"
+  },
+  "masterToggleTitle": {
+    "message": "Activer ou mettre MuteGram en pause"
+  },
+  "modeFeatures": {
+    "message": "Fonctions"
+  },
+  "modeSettings": {
+    "message": "Paramètres"
+  },
+  "settingsBtnTitle": {
+    "message": "Paramètres"
+  },
+  "searchPlaceholder": {
+    "message": "Rechercher des options"
+  },
+  "tabAll": {
+    "message": "Tout"
+  },
+  "categoryFeed": {
+    "message": "Fil"
+  },
+  "noMatchingOptions": {
+    "message": "Aucune option correspondante."
+  },
+  "feature_reels_label": {
+    "message": "Masquer l’onglet et la page Reels"
+  },
+  "feature_reels_description": {
+    "message": "Retire le bouton Reels de la navigation et bloque la page /reels — ne masque pas les reels du fil"
+  },
+  "feature_followSuggestions_label": {
+    "message": "Masquer les suggestions de suivi"
+  },
+  "feature_followSuggestions_description": {
+    "message": "Masque « Suggestions pour vous » dans la barre latérale et le fil"
+  },
+  "feature_mutedStories_label": {
+    "message": "Masquer les stories en sourdine"
+  },
+  "feature_mutedStories_description": {
+    "message": "Masque la section Comptes en sourdine à la fin du plateau de Stories"
+  },
+  "languageLabel": {
+    "message": "Langue"
+  },
+  "lang_en": {
+    "message": "English"
+  },
+  "lang_pt_BR": {
+    "message": "Português (Brasil)"
+  },
+  "lang_es": {
+    "message": "Español"
+  },
+  "lang_it": {
+    "message": "Italiano"
+  },
+  "lang_fr": {
+    "message": "Français"
+  },
+  "themeLabel": {
+    "message": "Apparence"
+  },
+  "themeSystem": {
+    "message": "Système"
+  },
+  "themeLight": {
+    "message": "Clair"
+  },
+  "themeDark": {
+    "message": "Sombre"
+  },
+  "popupSizeLabel": {
+    "message": "Taille du popup"
+  },
+  "popupSizeCompact": {
+    "message": "Compact"
+  },
+  "popupSizeComfortable": {
+    "message": "Confortable"
+  },
+  "popupSizeRoomy": {
+    "message": "Spacieux"
+  }
 }

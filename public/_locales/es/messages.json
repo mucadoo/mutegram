@@ -1,34 +1,98 @@
 {
-  "extName": { "message": "MuteGram" },
-  "extDescription": { "message": "Limpia Instagram: oculta Reels, sugerencias de seguir e historias silenciadas." },
-  "actionTitle": { "message": "MuteGram" },
-  "reset": { "message": "Restablecer" },
-  "masterToggleTitle": { "message": "Activar o pausar MuteGram" },
-  "modeFeatures": { "message": "Funciones" },
-  "modeSettings": { "message": "Ajustes" },
-  "settingsBtnTitle": { "message": "Ajustes" },
-  "searchPlaceholder": { "message": "Buscar opciones" },
-  "tabAll": { "message": "Todo" },
-  "categoryFeed": { "message": "Feed" },
-  "noMatchingOptions": { "message": "No hay opciones coincidentes." },
-  "feature_reels_label": { "message": "Ocultar Reels" },
-  "feature_reels_description": { "message": "Quita Reels de la navegación, estantes del feed y la página /reels" },
-  "feature_followSuggestions_label": { "message": "Ocultar sugerencias de seguir" },
-  "feature_followSuggestions_description": { "message": "Oculta “Sugerencias para ti” en la barra lateral y el feed" },
-  "feature_mutedStories_label": { "message": "Ocultar historias silenciadas" },
-  "feature_mutedStories_description": { "message": "Oculta la sección Cuentas silenciadas al final de la bandeja de Stories" },
-  "languageLabel": { "message": "Idioma" },
-  "lang_en": { "message": "English" },
-  "lang_pt_BR": { "message": "Português (Brasil)" },
-  "lang_es": { "message": "Español" },
-  "lang_it": { "message": "Italiano" },
-  "lang_fr": { "message": "Français" },
-  "themeLabel": { "message": "Apariencia" },
-  "themeSystem": { "message": "Sistema" },
-  "themeLight": { "message": "Claro" },
-  "themeDark": { "message": "Oscuro" },
-  "popupSizeLabel": { "message": "Tamaño del popup" },
-  "popupSizeCompact": { "message": "Compacto" },
-  "popupSizeComfortable": { "message": "Cómodo" },
-  "popupSizeRoomy": { "message": "Amplio" }
+  "extName": {
+    "message": "MuteGram"
+  },
+  "extDescription": {
+    "message": "Limpia Instagram: oculta la pestaña/página de Reels, sugerencias de seguir e historias silenciadas."
+  },
+  "actionTitle": {
+    "message": "MuteGram"
+  },
+  "reset": {
+    "message": "Restablecer"
+  },
+  "masterToggleTitle": {
+    "message": "Activar o pausar MuteGram"
+  },
+  "modeFeatures": {
+    "message": "Funciones"
+  },
+  "modeSettings": {
+    "message": "Ajustes"
+  },
+  "settingsBtnTitle": {
+    "message": "Ajustes"
+  },
+  "searchPlaceholder": {
+    "message": "Buscar opciones"
+  },
+  "tabAll": {
+    "message": "Todo"
+  },
+  "categoryFeed": {
+    "message": "Feed"
+  },
+  "noMatchingOptions": {
+    "message": "No hay opciones coincidentes."
+  },
+  "feature_reels_label": {
+    "message": "Ocultar pestaña y página de Reels"
+  },
+  "feature_reels_description": {
+    "message": "Quita el botón de Reels de la navegación y bloquea la página /reels — no oculta reels del feed principal"
+  },
+  "feature_followSuggestions_label": {
+    "message": "Ocultar sugerencias de seguir"
+  },
+  "feature_followSuggestions_description": {
+    "message": "Oculta “Sugerencias para ti” en la barra lateral y el feed"
+  },
+  "feature_mutedStories_label": {
+    "message": "Ocultar historias silenciadas"
+  },
+  "feature_mutedStories_description": {
+    "message": "Oculta la sección Cuentas silenciadas al final de la bandeja de Stories"
+  },
+  "languageLabel": {
+    "message": "Idioma"
+  },
+  "lang_en": {
+    "message": "English"
+  },
+  "lang_pt_BR": {
+    "message": "Português (Brasil)"
+  },
+  "lang_es": {
+    "message": "Español"
+  },
+  "lang_it": {
+    "message": "Italiano"
+  },
+  "lang_fr": {
+    "message": "Français"
+  },
+  "themeLabel": {
+    "message": "Apariencia"
+  },
+  "themeSystem": {
+    "message": "Sistema"
+  },
+  "themeLight": {
+    "message": "Claro"
+  },
+  "themeDark": {
+    "message": "Oscuro"
+  },
+  "popupSizeLabel": {
+    "message": "Tamaño del popup"
+  },
+  "popupSizeCompact": {
+    "message": "Compacto"
+  },
+  "popupSizeComfortable": {
+    "message": "Cómodo"
+  },
+  "popupSizeRoomy": {
+    "message": "Amplio"
+  }
 }

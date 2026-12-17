@@ -14,8 +14,9 @@ export const CATEGORIES: Record<Category, string> = {
 
 export const FEATURES = {
   reels: {
-    label: 'Hide Reels',
-    description: 'Remove Reels from the nav, feed shelves, and the /reels page',
+    label: 'Hide Reels tab & page',
+    description:
+      'Remove the Reels sidebar button and block the /reels doomscroll page — does not hide reel posts in your home feed',
     category: 'feed',
   },
   followSuggestions: {

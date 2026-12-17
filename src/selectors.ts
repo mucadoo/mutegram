@@ -8,20 +8,16 @@ import type { Feature } from './shared';
  * `feedMarkers.ts` with data-mutegram-* attributes, then hidden here.
  */
 export const HIDE_SELECTORS: Partial<Record<Feature, string[]>> = {
+  // Nav / entry points only — never home-feed reel posts (article a[href*="/reel/"])
   reels: [
-    // Nav
     'a[href="/reels/"]',
     'a[href="/reels"]',
     'a[href^="/reels/"]',
     'a:has(svg[aria-label="Reels"])',
     'svg[aria-label="Reels"]',
-    // In-feed reel cards / “Reels and short videos” shelves
-    'article:has(a[href*="/reel/"])',
-    '[data-mutegram-reels-shelf]',
   ],
   followSuggestions: [
     '[data-mutegram-follow-suggestions]',
-    // Narrow CSS assist: “See all” people-explore link itself (markers hide the block)
     'a[href="/explore/people/"]',
   ],
   mutedStories: [

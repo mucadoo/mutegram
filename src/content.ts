@@ -35,9 +35,8 @@ function buildCss(settings: Settings): string {
 
 function syncPathAttr(): void {
   const path = location.pathname.replace(/\/+$/, '') || '/';
-  const mode = path === '/reels' || path.startsWith('/reels/') || path.startsWith('/reel/')
-    ? 'reels'
-    : 'other';
+  // Only the dedicated Reels browse surface — not single /reel/ posts opened from the home feed.
+  const mode = path === '/reels' || path.startsWith('/reels/') ? 'reels' : 'other';
   document.documentElement.setAttribute('data-mutegram-path', mode);
 }
 
@@ -45,7 +44,6 @@ function applySettings(settings: Settings): void {
   syncPathAttr();
   applyCss(buildCss(settings));
   configureFeedMarkers({
-    reels: settings.enabled && settings.reels,
     followSuggestions: settings.enabled && settings.followSuggestions,
     mutedStories: settings.enabled && settings.mutedStories,
   });

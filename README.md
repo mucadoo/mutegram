@@ -3,7 +3,7 @@
 # MuteGram
 
 **Take back your Instagram.**  
-A lightweight, zero-bloat Manifest V3 Chrome extension that strips away Reels, follow suggestions, and muted stories.
+A lightweight, zero-bloat Manifest V3 Chrome extension that strips away the Reels tab/page, follow suggestions, and muted stories.
 
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -16,11 +16,11 @@ A lightweight, zero-bloat Manifest V3 Chrome extension that strips away Reels, f
 
 ## Why MuteGram?
 
-Instagram pushes Reels, “Suggested for you” follow carousels, and a trailing **Muted accounts** strip in the Stories tray — even after you muted people on purpose.
+Instagram pushes the Reels doomscroll surface, “Suggested for you” follow carousels, and a trailing **Muted accounts** strip in the Stories tray — even after you muted people on purpose.
 
 **MuteGram** removes that noise with CSS injection at `document_start` plus light DOM markers for text-labeled modules:
 
-- **Hide Reels** — nav entry, in-feed reel cards, Reels shelves, and the `/reels` page
+- **Hide Reels tab & page** — sidebar Reels button and the `/reels` doomscroll page (home-feed reel posts stay visible)
 - **Hide follow suggestions** — sidebar / in-feed “Suggested for you” account blocks
 - **Hide muted stories** — the Muted accounts section at the end of the Stories tray
 
@@ -67,7 +67,7 @@ npm run build
   Content Script (src/content.ts)  ──▶  Injects <style id="mutegram-style">
         │                               at document_start
         ▼
-  feedMarkers.ts stamps data-mutegram-* on Suggested / Muted / Reels shelves
+  feedMarkers.ts stamps data-mutegram-* on Suggested / Muted blocks
 ```
 
 ---

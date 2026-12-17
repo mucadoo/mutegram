@@ -15,14 +15,11 @@ const FOLLOW_HEADING_RE =
 const MUTED_HEADING_RE =
   /^(muted(\s+accounts?)?|contas?\s+silenciadas?|cuentas?\s+silenciadas?|comptes?\s+en\s+sourdine|account\s+disattivat[ie]?|stummgeschaltet(e\s+konten)?)$/i;
 
-const REELS_SHELF_RE =
-  /^(reels(\s+and\s+short\s+videos)?|reels\s+e\s+v[ií]deos?\s+curtos?|reels\s+y\s+v[ií]deos?\s+cortos?|reels\s+et\s+vid[eé]os?\s+courtes?|reel\s+e\s+video\s+brevi)$/i;
 
 const ATTRS = [
   'data-mutegram-follow-suggestions',
   'data-mutegram-muted-stories',
   'data-mutegram-muted-story',
-  'data-mutegram-reels-shelf',
 ] as const;
 
 const MAX_SUGGESTION_PROFILE_LINKS = 40;
@@ -30,19 +27,17 @@ const MAX_SUGGESTION_PROFILE_LINKS = 40;
 type MarkerOptions = {
   followSuggestions: boolean;
   mutedStories: boolean;
-  reels: boolean;
 };
 
 let observer: MutationObserver | null = null;
 let options: MarkerOptions = {
   followSuggestions: false,
   mutedStories: false,
-  reels: false,
 };
 let scheduled = false;
 
 function anyEnabled(): boolean {
-  return options.followSuggestions || options.mutedStories || options.reels;
+  return options.followSuggestions || options.mutedStories;
 }
 
 function textOf(el: Element): string {
@@ -242,42 +237,12 @@ function markMutedStories(root: ParentNode): void {
   }
 }
 
-function markReelsShelves(root: ParentNode): void {
-  if (!options.reels) return;
-
-  for (const leaf of root.querySelectorAll('span, h2, h3, div')) {
-    if (!(leaf instanceof HTMLElement)) continue;
-    if (leaf.children.length > 0) continue;
-    const t = textOf(leaf);
-    if (!t || t.length > 48) continue;
-    if (!REELS_SHELF_RE.test(t)) continue;
-
-    let node: HTMLElement | null = leaf;
-    for (let i = 0; i < 10 && node?.parentElement; i++) {
-      const parentEl: HTMLElement = node.parentElement;
-      if (parentEl.querySelector('article') && parentEl !== node) {
-        // Prefer shelf wrapper that does not also wrap normal posts
-        if (!node.querySelector('article') && node.querySelector('a[href*="/reel/"]')) {
-          mark(node, 'data-mutegram-reels-shelf');
-        }
-        break;
-      }
-      if (isUnsafeContainer(parentEl)) break;
-      node = parentEl;
-      if (node.querySelector('a[href*="/reel/"], a[href*="/reels/"]')) {
-        mark(node, 'data-mutegram-reels-shelf');
-        break;
-      }
-    }
-  }
-}
 
 function scan(root: ParentNode = document): void {
   if (!anyEnabled()) return;
   clearMarks(root);
   markFollowSuggestions(root);
   markMutedStories(root);
-  markReelsShelves(root);
 }
 
 function scheduleScan(): void {

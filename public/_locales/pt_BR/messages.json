@@ -1,34 +1,98 @@
 {
-  "extName": { "message": "MuteGram" },
-  "extDescription": { "message": "Organize o Instagram: oculte Reels, sugestões de seguir e stories silenciados." },
-  "actionTitle": { "message": "MuteGram" },
-  "reset": { "message": "Redefinir" },
-  "masterToggleTitle": { "message": "Ativar ou pausar o MuteGram" },
-  "modeFeatures": { "message": "Recursos" },
-  "modeSettings": { "message": "Configurações" },
-  "settingsBtnTitle": { "message": "Configurações" },
-  "searchPlaceholder": { "message": "Buscar opções" },
-  "tabAll": { "message": "Tudo" },
-  "categoryFeed": { "message": "Feed" },
-  "noMatchingOptions": { "message": "Nenhuma opção correspondente." },
-  "feature_reels_label": { "message": "Ocultar Reels" },
-  "feature_reels_description": { "message": "Remove Reels da navegação, prateleiras do feed e da página /reels" },
-  "feature_followSuggestions_label": { "message": "Ocultar sugestões de seguir" },
-  "feature_followSuggestions_description": { "message": "Oculta “Sugestões para você” na barra lateral e no feed" },
-  "feature_mutedStories_label": { "message": "Ocultar stories silenciados" },
-  "feature_mutedStories_description": { "message": "Oculta a seção Contas silenciadas no final da bandeja de Stories" },
-  "languageLabel": { "message": "Idioma" },
-  "lang_en": { "message": "English" },
-  "lang_pt_BR": { "message": "Português (Brasil)" },
-  "lang_es": { "message": "Español" },
-  "lang_it": { "message": "Italiano" },
-  "lang_fr": { "message": "Français" },
-  "themeLabel": { "message": "Aparência" },
-  "themeSystem": { "message": "Sistema" },
-  "themeLight": { "message": "Claro" },
-  "themeDark": { "message": "Escuro" },
-  "popupSizeLabel": { "message": "Tamanho do popup" },
-  "popupSizeCompact": { "message": "Compacto" },
-  "popupSizeComfortable": { "message": "Confortável" },
-  "popupSizeRoomy": { "message": "Espaçoso" }
+  "extName": {
+    "message": "MuteGram"
+  },
+  "extDescription": {
+    "message": "Organize o Instagram: oculte a aba/página de Reels, sugestões de seguir e stories silenciados."
+  },
+  "actionTitle": {
+    "message": "MuteGram"
+  },
+  "reset": {
+    "message": "Redefinir"
+  },
+  "masterToggleTitle": {
+    "message": "Ativar ou pausar o MuteGram"
+  },
+  "modeFeatures": {
+    "message": "Recursos"
+  },
+  "modeSettings": {
+    "message": "Configurações"
+  },
+  "settingsBtnTitle": {
+    "message": "Configurações"
+  },
+  "searchPlaceholder": {
+    "message": "Buscar opções"
+  },
+  "tabAll": {
+    "message": "Tudo"
+  },
+  "categoryFeed": {
+    "message": "Feed"
+  },
+  "noMatchingOptions": {
+    "message": "Nenhuma opção correspondente."
+  },
+  "feature_reels_label": {
+    "message": "Ocultar aba e página de Reels"
+  },
+  "feature_reels_description": {
+    "message": "Remove o botão de Reels na navegação e bloqueia a página /reels — não oculta reels que aparecem no feed"
+  },
+  "feature_followSuggestions_label": {
+    "message": "Ocultar sugestões de seguir"
+  },
+  "feature_followSuggestions_description": {
+    "message": "Oculta “Sugestões para você” na barra lateral e no feed"
+  },
+  "feature_mutedStories_label": {
+    "message": "Ocultar stories silenciados"
+  },
+  "feature_mutedStories_description": {
+    "message": "Oculta a seção Contas silenciadas no final da bandeja de Stories"
+  },
+  "languageLabel": {
+    "message": "Idioma"
+  },
+  "lang_en": {
+    "message": "English"
+  },
+  "lang_pt_BR": {
+    "message": "Português (Brasil)"
+  },
+  "lang_es": {
+    "message": "Español"
+  },
+  "lang_it": {
+    "message": "Italiano"
+  },
+  "lang_fr": {
+    "message": "Français"
+  },
+  "themeLabel": {
+    "message": "Aparência"
+  },
+  "themeSystem": {
+    "message": "Sistema"
+  },
+  "themeLight": {
+    "message": "Claro"
+  },
+  "themeDark": {
+    "message": "Escuro"
+  },
+  "popupSizeLabel": {
+    "message": "Tamanho do popup"
+  },
+  "popupSizeCompact": {
+    "message": "Compacto"
+  },
+  "popupSizeComfortable": {
+    "message": "Confortável"
+  },
+  "popupSizeRoomy": {
+    "message": "Espaçoso"
+  }
 }

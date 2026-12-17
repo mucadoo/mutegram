@@ -1,34 +1,98 @@
 {
-  "extName": { "message": "MuteGram" },
-  "extDescription": { "message": "Declutter Instagram: hide Reels, follow suggestions, and muted stories." },
-  "actionTitle": { "message": "MuteGram" },
-  "reset": { "message": "Reset" },
-  "masterToggleTitle": { "message": "Enable or pause MuteGram" },
-  "modeFeatures": { "message": "Features" },
-  "modeSettings": { "message": "Settings" },
-  "settingsBtnTitle": { "message": "Settings" },
-  "searchPlaceholder": { "message": "Search options" },
-  "tabAll": { "message": "All" },
-  "categoryFeed": { "message": "Feed" },
-  "noMatchingOptions": { "message": "No matching options." },
-  "feature_reels_label": { "message": "Hide Reels" },
-  "feature_reels_description": { "message": "Remove Reels from the nav, feed shelves, and the /reels page" },
-  "feature_followSuggestions_label": { "message": "Hide follow suggestions" },
-  "feature_followSuggestions_description": { "message": "Hide “Suggested for you” accounts in the sidebar and feed" },
-  "feature_mutedStories_label": { "message": "Hide muted stories" },
-  "feature_mutedStories_description": { "message": "Hide the Muted accounts section at the end of the Stories tray" },
-  "languageLabel": { "message": "Language" },
-  "lang_en": { "message": "English" },
-  "lang_pt_BR": { "message": "Português (Brasil)" },
-  "lang_es": { "message": "Español" },
-  "lang_it": { "message": "Italiano" },
-  "lang_fr": { "message": "Français" },
-  "themeLabel": { "message": "Appearance" },
-  "themeSystem": { "message": "System" },
-  "themeLight": { "message": "Light" },
-  "themeDark": { "message": "Dark" },
-  "popupSizeLabel": { "message": "Popup size" },
-  "popupSizeCompact": { "message": "Compact" },
-  "popupSizeComfortable": { "message": "Comfortable" },
-  "popupSizeRoomy": { "message": "Roomy" }
+  "extName": {
+    "message": "MuteGram"
+  },
+  "extDescription": {
+    "message": "Declutter Instagram: hide the Reels tab & page, follow suggestions, and muted stories."
+  },
+  "actionTitle": {
+    "message": "MuteGram"
+  },
+  "reset": {
+    "message": "Reset"
+  },
+  "masterToggleTitle": {
+    "message": "Enable or pause MuteGram"
+  },
+  "modeFeatures": {
+    "message": "Features"
+  },
+  "modeSettings": {
+    "message": "Settings"
+  },
+  "settingsBtnTitle": {
+    "message": "Settings"
+  },
+  "searchPlaceholder": {
+    "message": "Search options"
+  },
+  "tabAll": {
+    "message": "All"
+  },
+  "categoryFeed": {
+    "message": "Feed"
+  },
+  "noMatchingOptions": {
+    "message": "No matching options."
+  },
+  "feature_reels_label": {
+    "message": "Hide Reels tab & page"
+  },
+  "feature_reels_description": {
+    "message": "Remove the Reels sidebar button and block the /reels doomscroll page — does not hide reel posts in your home feed"
+  },
+  "feature_followSuggestions_label": {
+    "message": "Hide follow suggestions"
+  },
+  "feature_followSuggestions_description": {
+    "message": "Hide “Suggested for you” accounts in the sidebar and feed"
+  },
+  "feature_mutedStories_label": {
+    "message": "Hide muted stories"
+  },
+  "feature_mutedStories_description": {
+    "message": "Hide the Muted accounts section at the end of the Stories tray"
+  },
+  "languageLabel": {
+    "message": "Language"
+  },
+  "lang_en": {
+    "message": "English"
+  },
+  "lang_pt_BR": {
+    "message": "Português (Brasil)"
+  },
+  "lang_es": {
+    "message": "Español"
+  },
+  "lang_it": {
+    "message": "Italiano"
+  },
+  "lang_fr": {
+    "message": "Français"
+  },
+  "themeLabel": {
+    "message": "Appearance"
+  },
+  "themeSystem": {
+    "message": "System"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
+  },
+  "popupSizeLabel": {
+    "message": "Popup size"
+  },
+  "popupSizeCompact": {
+    "message": "Compact"
+  },
+  "popupSizeComfortable": {
+    "message": "Comfortable"
+  },
+  "popupSizeRoomy": {
+    "message": "Roomy"
+  }
 }

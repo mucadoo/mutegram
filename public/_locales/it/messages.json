@@ -1,34 +1,98 @@
 {
-  "extName": { "message": "MuteGram" },
-  "extDescription": { "message": "Semplifica Instagram: nascondi Reels, suggerimenti di follow e storie silenziate." },
-  "actionTitle": { "message": "MuteGram" },
-  "reset": { "message": "Reimposta" },
-  "masterToggleTitle": { "message": "Attiva o metti in pausa MuteGram" },
-  "modeFeatures": { "message": "Funzioni" },
-  "modeSettings": { "message": "Impostazioni" },
-  "settingsBtnTitle": { "message": "Impostazioni" },
-  "searchPlaceholder": { "message": "Cerca opzioni" },
-  "tabAll": { "message": "Tutto" },
-  "categoryFeed": { "message": "Feed" },
-  "noMatchingOptions": { "message": "Nessuna opzione corrispondente." },
-  "feature_reels_label": { "message": "Nascondi Reels" },
-  "feature_reels_description": { "message": "Rimuove i Reels dalla navigazione, dagli scaffali del feed e dalla pagina /reels" },
-  "feature_followSuggestions_label": { "message": "Nascondi suggerimenti di follow" },
-  "feature_followSuggestions_description": { "message": "Nasconde “Consigliati per te” nella barra laterale e nel feed" },
-  "feature_mutedStories_label": { "message": "Nascondi storie silenziate" },
-  "feature_mutedStories_description": { "message": "Nasconde la sezione Account silenziati alla fine del vassoio delle Storie" },
-  "languageLabel": { "message": "Lingua" },
-  "lang_en": { "message": "English" },
-  "lang_pt_BR": { "message": "Português (Brasil)" },
-  "lang_es": { "message": "Español" },
-  "lang_it": { "message": "Italiano" },
-  "lang_fr": { "message": "Français" },
-  "themeLabel": { "message": "Aspetto" },
-  "themeSystem": { "message": "Sistema" },
-  "themeLight": { "message": "Chiaro" },
-  "themeDark": { "message": "Scuro" },
-  "popupSizeLabel": { "message": "Dimensione popup" },
-  "popupSizeCompact": { "message": "Compatto" },
-  "popupSizeComfortable": { "message": "Comodo" },
-  "popupSizeRoomy": { "message": "Ampio" }
+  "extName": {
+    "message": "MuteGram"
+  },
+  "extDescription": {
+    "message": "Semplifica Instagram: nascondi scheda/pagina Reels, suggerimenti di follow e storie silenziate."
+  },
+  "actionTitle": {
+    "message": "MuteGram"
+  },
+  "reset": {
+    "message": "Reimposta"
+  },
+  "masterToggleTitle": {
+    "message": "Attiva o metti in pausa MuteGram"
+  },
+  "modeFeatures": {
+    "message": "Funzioni"
+  },
+  "modeSettings": {
+    "message": "Impostazioni"
+  },
+  "settingsBtnTitle": {
+    "message": "Impostazioni"
+  },
+  "searchPlaceholder": {
+    "message": "Cerca opzioni"
+  },
+  "tabAll": {
+    "message": "Tutto"
+  },
+  "categoryFeed": {
+    "message": "Feed"
+  },
+  "noMatchingOptions": {
+    "message": "Nessuna opzione corrispondente."
+  },
+  "feature_reels_label": {
+    "message": "Nascondi scheda e pagina Reels"
+  },
+  "feature_reels_description": {
+    "message": "Rimuove il pulsante Reels dalla navigazione e blocca la pagina /reels — non nasconde i reel nel feed"
+  },
+  "feature_followSuggestions_label": {
+    "message": "Nascondi suggerimenti di follow"
+  },
+  "feature_followSuggestions_description": {
+    "message": "Nasconde “Consigliati per te” nella barra laterale e nel feed"
+  },
+  "feature_mutedStories_label": {
+    "message": "Nascondi storie silenziate"
+  },
+  "feature_mutedStories_description": {
+    "message": "Nasconde la sezione Account silenziati alla fine del vassoio delle Storie"
+  },
+  "languageLabel": {
+    "message": "Lingua"
+  },
+  "lang_en": {
+    "message": "English"
+  },
+  "lang_pt_BR": {
+    "message": "Português (Brasil)"
+  },
+  "lang_es": {
+    "message": "Español"
+  },
+  "lang_it": {
+    "message": "Italiano"
+  },
+  "lang_fr": {
+    "message": "Français"
+  },
+  "themeLabel": {
+    "message": "Aspetto"
+  },
+  "themeSystem": {
+    "message": "Sistema"
+  },
+  "themeLight": {
+    "message": "Chiaro"
+  },
+  "themeDark": {
+    "message": "Scuro"
+  },
+  "popupSizeLabel": {
+    "message": "Dimensione popup"
+  },
+  "popupSizeCompact": {
+    "message": "Compatto"
+  },
+  "popupSizeComfortable": {
+    "message": "Comodo"
+  },
+  "popupSizeRoomy": {
+    "message": "Ampio"
+  }
 }
