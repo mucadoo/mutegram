@@ -1,0 +1,19 @@
+{
+  "name": "mutegram",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "description": "Chrome extension that declutters Instagram (Reels, Explore, Stories, suggestions, comments)",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@crxjs/vite-plugin": "^2.7.1",
+    "@types/chrome": "^0.3.10",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

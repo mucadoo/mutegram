@@ -1,0 +1,292 @@
+import {
+  DEFAULT_SETTINGS,
+  FEATURE_KEYS,
+  FEATURES,
+  loadSettings,
+  type Category,
+  type PopupSize,
+  type Settings,
+  type UiTheme,
+} from './shared';
+import {
+  UI_LOCALES,
+  isUiLocale,
+  localeNativeName,
+  setActiveLocale,
+  t,
+  type UiLocale,
+} from './i18n';
+import { createMgSelect, type MgSelectHandle } from './select';
+
+type Mode = 'features' | 'settings';
+
+const UI_THEMES: UiTheme[] = ['system', 'light', 'dark'];
+const POPUP_SIZES: PopupSize[] = ['compact', 'comfortable', 'roomy'];
+
+let currentSettings: Settings = { ...DEFAULT_SETTINGS };
+let mode: Mode = 'features';
+let activeCategory: 'all' | Category = 'all';
+let searchQuery = '';
+
+const listEl = document.getElementById('list') as HTMLElement;
+const tabsEl = document.getElementById('tabs') as HTMLElement;
+const searchEl = document.getElementById('search') as HTMLInputElement;
+const masterToggleEl = document.getElementById('master-toggle') as HTMLInputElement;
+const masterToggleLabelEl = document.getElementById('master-toggle-label') as HTMLElement;
+const resetBtnEl = document.getElementById('reset-btn') as HTMLButtonElement;
+const settingsBtnEl = document.getElementById('settings-btn') as HTMLButtonElement;
+const featuresToolbarEl = document.getElementById('features-toolbar') as HTMLElement;
+const settingsPrefsEl = document.getElementById('settings-prefs') as HTMLElement;
+const modeBarEl = document.getElementById('mode-bar') as HTMLElement;
+const languageLabelEl = document.getElementById('language-label') as HTMLElement;
+const uiLanguageHost = document.getElementById('ui-language') as HTMLElement;
+const themeLabelEl = document.getElementById('theme-label') as HTMLElement;
+const uiThemeHost = document.getElementById('ui-theme') as HTMLElement;
+const popupSizeLabelEl = document.getElementById('popup-size-label') as HTMLElement;
+const popupSizeHost = document.getElementById('popup-size') as HTMLElement;
+
+let languageSelect: MgSelectHandle;
+let themeSelect: MgSelectHandle;
+let sizeSelect: MgSelectHandle;
+
+function isUiTheme(value: string): value is UiTheme {
+  return (UI_THEMES as string[]).includes(value);
+}
+
+function isPopupSize(value: string): value is PopupSize {
+  return (POPUP_SIZES as string[]).includes(value);
+}
+
+function applyChromeAppearance(): void {
+  const theme = isUiTheme(currentSettings.uiTheme) ? currentSettings.uiTheme : 'system';
+  const size = isPopupSize(currentSettings.popupSize) ? currentSettings.popupSize : 'compact';
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.size = size;
+}
+
+function categoryLabel(id: 'all' | Category): string {
+  if (id === 'all') return t('tabAll');
+  return t('categoryFeed');
+}
+
+function syncSelectOptions(): void {
+  languageSelect.setOptions(
+    UI_LOCALES.map((locale) => ({ value: locale, label: localeNativeName(locale) })),
+  );
+  languageSelect.setValue(
+    isUiLocale(currentSettings.uiLanguage) ? currentSettings.uiLanguage : 'en',
+  );
+
+  themeSelect.setOptions([
+    { value: 'system', label: t('themeSystem') },
+    { value: 'light', label: t('themeLight') },
+    { value: 'dark', label: t('themeDark') },
+  ]);
+  themeSelect.setValue(isUiTheme(currentSettings.uiTheme) ? currentSettings.uiTheme : 'system');
+
+  sizeSelect.setOptions([
+    { value: 'compact', label: t('popupSizeCompact') },
+    { value: 'comfortable', label: t('popupSizeComfortable') },
+    { value: 'roomy', label: t('popupSizeRoomy') },
+  ]);
+  sizeSelect.setValue(isPopupSize(currentSettings.popupSize) ? currentSettings.popupSize : 'compact');
+}
+
+function applyStaticI18n(): void {
+  document.documentElement.lang = currentSettings.uiLanguage.replace('_', '-') || 'en';
+  resetBtnEl.textContent = t('reset');
+  masterToggleLabelEl.title = t('masterToggleTitle');
+  settingsBtnEl.title = t('settingsBtnTitle');
+  settingsBtnEl.setAttribute('aria-label', t('settingsBtnTitle'));
+  modeBarEl.querySelectorAll<HTMLButtonElement>('.mode-btn').forEach((btn) => {
+    btn.textContent = t('modeFeatures');
+  });
+  searchEl.placeholder = t('searchPlaceholder');
+  languageLabelEl.textContent = t('languageLabel');
+  themeLabelEl.textContent = t('themeLabel');
+  popupSizeLabelEl.textContent = t('popupSizeLabel');
+  syncSelectOptions();
+}
+
+function syncChrome(): void {
+  applyChromeAppearance();
+  masterToggleEl.checked = currentSettings.enabled;
+  listEl.classList.toggle('paused', !currentSettings.enabled && mode === 'features');
+
+  const inSettings = mode === 'settings';
+  settingsBtnEl.classList.toggle('active', inSettings);
+  modeBarEl.classList.toggle('hidden', inSettings);
+
+  modeBarEl.querySelectorAll<HTMLButtonElement>('.mode-btn').forEach((btn) => {
+    btn.classList.toggle('active', !inSettings && btn.dataset.mode === mode);
+  });
+
+  featuresToolbarEl.classList.toggle('hidden', mode !== 'features');
+  settingsPrefsEl.classList.toggle('hidden', mode !== 'settings');
+  listEl.classList.toggle('hidden', mode === 'settings');
+}
+
+function renderTabs(): void {
+  tabsEl.innerHTML = '';
+  const tabs: Array<'all' | Category> = ['all', 'feed'];
+
+  for (const id of tabs) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `tab${activeCategory === id ? ' active' : ''}`;
+    btn.textContent = categoryLabel(id);
+    btn.addEventListener('click', () => {
+      activeCategory = id;
+      render();
+    });
+    tabsEl.append(btn);
+  }
+}
+
+function appendFeatureToggle(key: (typeof FEATURE_KEYS)[number]): void {
+  const row = document.createElement('label');
+  row.className = 'row';
+
+  const text = document.createElement('div');
+  text.className = 'row-text';
+
+  const label = document.createElement('span');
+  label.className = 'row-label';
+  label.textContent = t(`feature_${key}_label`);
+
+  const desc = document.createElement('span');
+  desc.className = 'row-desc';
+  desc.textContent = t(`feature_${key}_description`);
+
+  text.append(label, desc);
+
+  const sw = document.createElement('span');
+  sw.className = 'switch';
+
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.checked = currentSettings[key];
+  input.addEventListener('change', () => {
+    currentSettings[key] = input.checked;
+    void chrome.storage.sync.set({ [key]: input.checked });
+  });
+
+  const track = document.createElement('span');
+  track.className = 'track';
+
+  sw.append(input, track);
+  row.append(text, sw);
+  listEl.append(row);
+}
+
+function renderFeatures(): void {
+  const query = searchQuery.trim().toLowerCase();
+  const matching = FEATURE_KEYS.filter((key) => {
+    const meta = FEATURES[key];
+    if (activeCategory !== 'all' && meta.category !== activeCategory) return false;
+    if (!query) return true;
+    const label = t(`feature_${key}_label`).toLowerCase();
+    const description = t(`feature_${key}_description`).toLowerCase();
+    return label.includes(query) || description.includes(query);
+  });
+
+  if (matching.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = t('noMatchingOptions');
+    listEl.append(empty);
+    return;
+  }
+
+  for (const key of matching) {
+    appendFeatureToggle(key);
+  }
+}
+
+function render(): void {
+  applyStaticI18n();
+  syncChrome();
+  listEl.innerHTML = '';
+
+  if (mode === 'features') {
+    renderTabs();
+    renderFeatures();
+  }
+}
+
+function persistAppearance(patch: Partial<Settings>): void {
+  Object.assign(currentSettings, patch);
+  void chrome.storage.sync.set(patch);
+  render();
+}
+
+languageSelect = createMgSelect({
+  value: 'en',
+  options: [],
+  onChange: (next) => {
+    if (!isUiLocale(next)) return;
+    setActiveLocale(next);
+    persistAppearance({ uiLanguage: next });
+  },
+});
+uiLanguageHost.append(languageSelect.root);
+
+themeSelect = createMgSelect({
+  value: 'system',
+  options: [],
+  onChange: (next) => {
+    if (!isUiTheme(next)) return;
+    persistAppearance({ uiTheme: next });
+  },
+});
+uiThemeHost.append(themeSelect.root);
+
+sizeSelect = createMgSelect({
+  value: 'compact',
+  options: [],
+  onChange: (next) => {
+    if (!isPopupSize(next)) return;
+    persistAppearance({ popupSize: next });
+  },
+});
+popupSizeHost.append(sizeSelect.root);
+
+masterToggleEl.addEventListener('change', () => {
+  currentSettings.enabled = masterToggleEl.checked;
+  void chrome.storage.sync.set({ enabled: currentSettings.enabled });
+  listEl.classList.toggle('paused', !currentSettings.enabled && mode === 'features');
+});
+
+resetBtnEl.addEventListener('click', () => {
+  const uiLanguage = currentSettings.uiLanguage;
+  currentSettings = {
+    ...DEFAULT_SETTINGS,
+    uiLanguage,
+    uiTheme: currentSettings.uiTheme,
+    popupSize: currentSettings.popupSize,
+  };
+  void chrome.storage.sync.set(currentSettings).then(render);
+});
+
+settingsBtnEl.addEventListener('click', () => {
+  mode = mode === 'settings' ? 'features' : 'settings';
+  render();
+});
+
+modeBarEl.addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.mode-btn');
+  if (!btn?.dataset.mode) return;
+  mode = 'features';
+  render();
+});
+
+searchEl.addEventListener('input', () => {
+  searchQuery = searchEl.value;
+  render();
+});
+
+void loadSettings().then((settings) => {
+  currentSettings = settings;
+  if (isUiLocale(settings.uiLanguage)) setActiveLocale(settings.uiLanguage as UiLocale);
+  render();
+});
