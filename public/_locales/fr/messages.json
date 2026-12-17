@@ -126,6 +126,6 @@
     "message": "Masquer les badges non lus"
   },
   "feature_unreadBadges_description": {
-    "message": "Masque les compteurs non lus sur Messages et Notifications"
+    "message": "Masque les compteurs non lus sur Messages et Notifications, et retire le (N) du titre de l’onglet"
   }
 }

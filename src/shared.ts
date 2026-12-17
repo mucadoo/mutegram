@@ -48,7 +48,8 @@ export const FEATURES = {
   },
   unreadBadges: {
     label: 'Hide unread badges',
-    description: 'Hide unread count badges on Messages and Notifications',
+    description:
+      'Hide unread count badges on Messages and Notifications, and strip the (N) count from the tab title',
     category: 'nav',
   },
   alsoFromMeta: {

@@ -126,6 +126,6 @@
     "message": "Nascondi badge non letti"
   },
   "feature_unreadBadges_description": {
-    "message": "Nasconde i contatori non letti su Messaggi e Notifiche"
+    "message": "Nasconde i contatori non letti su Messaggi e Notifiche e rimuove il (N) dal titolo della scheda"
   }
 }

@@ -1,6 +1,7 @@
 import { loadSettings, type Feature, type Settings } from './shared';
 import { HIDE_SELECTORS, TRAY_COLLAPSE_CSS, VISUAL_RULES } from './selectors';
 import { configureFeedMarkers } from './feedMarkers';
+import { configureTitleBadge } from './titleBadge';
 
 const STYLE_ID = 'mutegram-style';
 
@@ -56,6 +57,9 @@ function applySettings(settings: Settings): void {
     floatingMessages: settings.enabled && settings.floatingMessages,
     unreadBadges: settings.enabled && settings.unreadBadges,
     alsoFromMeta: settings.enabled && settings.alsoFromMeta,
+  });
+  configureTitleBadge({
+    enabled: settings.enabled && settings.unreadBadges,
   });
 }
 

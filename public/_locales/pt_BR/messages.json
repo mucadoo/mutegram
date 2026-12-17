@@ -126,6 +126,6 @@
     "message": "Ocultar badges de não lidas"
   },
   "feature_unreadBadges_description": {
-    "message": "Oculta contadores de não lidas em Mensagens e Notificações"
+    "message": "Oculta contadores de não lidas em Mensagens e Notificações, e remove o (N) do título da aba"
   }
 }

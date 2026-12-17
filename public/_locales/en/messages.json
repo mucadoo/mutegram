@@ -126,6 +126,6 @@
     "message": "Hide unread badges"
   },
   "feature_unreadBadges_description": {
-    "message": "Hide unread count badges on Messages and Notifications"
+    "message": "Hide unread count badges on Messages and Notifications, and strip the (N) count from the tab title"
   }
 }
