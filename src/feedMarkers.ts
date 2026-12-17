@@ -14,12 +14,18 @@ const MUTED_HEADING_RE =
 const ALSO_FROM_META_RE =
   /^(also\s+from\s+meta|from\s+meta|tamb[eé]m\s+da\s+meta|tambi[eé]n\s+de\s+meta|[eé]galement\s+de\s+meta|anche\s+da\s+meta|auch\s+von\s+meta)$/i;
 
-/** “Story by alice, seen” / PT “visto” / ES “vista” / FR “vue” / DE “gesehen” */
-const SEEN_STORY_RE =
-  /,\s*(seen|visto|vista|vue|gesehen)\s*$/i;
+const SEEN_STORY_RE = /,\s*(seen|visto|vista|vue|gesehen)\s*$/i;
+const MUTED_IN_LABEL_RE = /\b(muted|silenciad\w*|sourdine|disattivat\w*|stumm)/i;
+const YOUR_STORY_RE =
+  /^(your story|sua hist[oó]ria|tu historia|votre story|la tua storia|deine story)/i;
+const CHEVRON_LABEL_RE =
+  /^(next|previous|prev|go\s+forward|go\s+back|avançar|voltar|siguiente|anterior|suivante?|pr[eé]c[eé]dente?|avanti|indietro|weiter|zurück)$/i;
 
 const STORY_BUTTON_SEL =
-  '[aria-label^="Story by"], [aria-label^="story by"], [aria-label^="História de"], [aria-label^="Historia de"], [aria-label^="Histoire de"]';
+  '[aria-label^="Story by"], [aria-label^="story by"], [aria-label^="História de"], [aria-label^="Historia de"], [aria-label^="Histoire de"], [aria-label^="Your story"], [aria-label^="Sua história"], [aria-label^="Tu historia"]';
+
+const HIDDEN_STORY_ATTRS =
+  '[data-mutegram-seen-story], [data-mutegram-muted-story], [data-mutegram-muted-stories]';
 
 const ATTRS = [
   'data-mutegram-follow-suggestions',
@@ -27,26 +33,38 @@ const ATTRS = [
   'data-mutegram-muted-stories',
   'data-mutegram-muted-story',
   'data-mutegram-also-from-meta',
+  'data-mutegram-story-chevron',
+  'data-mutegram-story-tray',
 ] as const;
 
 const MAX_SUGGESTION_PROFILE_LINKS = 40;
 
 type MarkerOptions = {
   followSuggestions: boolean;
+  allStories: boolean;
   seenStories: boolean;
+  mutedStories: boolean;
   alsoFromMeta: boolean;
 };
 
 let observer: MutationObserver | null = null;
 let options: MarkerOptions = {
   followSuggestions: false,
+  allStories: false,
   seenStories: false,
+  mutedStories: false,
   alsoFromMeta: false,
 };
 let scheduled = false;
 
 function anyEnabled(): boolean {
-  return options.followSuggestions || options.seenStories || options.alsoFromMeta;
+  return (
+    options.followSuggestions ||
+    options.allStories ||
+    options.seenStories ||
+    options.mutedStories ||
+    options.alsoFromMeta
+  );
 }
 
 function textOf(el: Element): string {
@@ -70,6 +88,13 @@ function clearMarks(root: ParentNode = document): void {
 
 function mark(el: HTMLElement, attr: (typeof ATTRS)[number]): void {
   if (isUnsafeContainer(el)) return;
+  el.setAttribute(attr, '1');
+}
+
+/** Allow marking tray chrome even when parent heuristics are strict. */
+function markLoose(el: HTMLElement, attr: (typeof ATTRS)[number]): void {
+  if (el.matches('main, body, html, [role="main"]')) return;
+  if (el.querySelector('article')) return;
   el.setAttribute(attr, '1');
 }
 
@@ -140,10 +165,10 @@ function markFollowSuggestions(root: ParentNode): void {
 
 function findStoryTray(root: ParentNode): HTMLElement | null {
   const byPagelet = root.querySelector('[data-pagelet="story_tray"]');
-  if (byPagelet instanceof HTMLElement && !isUnsafeContainer(byPagelet)) return byPagelet;
+  if (byPagelet instanceof HTMLElement && !byPagelet.querySelector('article')) {
+    return byPagelet;
+  }
 
-  // Current Instagram web: story rings are role=button with aria-label "Story by …"
-  // (often no /stories/ href on the home tray).
   const storyBtn = root.querySelector(STORY_BUTTON_SEL);
   if (!(storyBtn instanceof HTMLElement)) {
     const storyLink = root.querySelector('a[href^="/stories/"]');
@@ -171,37 +196,49 @@ function climbToTray(start: HTMLElement): HTMLElement | null {
     }
     break;
   }
-  return best && !isUnsafeContainer(best) ? best : null;
+  return best && !best.querySelector('article') ? best : null;
 }
 
-function markSeenAndMutedStories(root: ParentNode): void {
+function markStoryItem(btn: HTMLElement, attr: 'data-mutegram-seen-story' | 'data-mutegram-muted-story'): void {
+  const li = btn.closest('li');
+  const target =
+    li instanceof HTMLElement
+      ? li
+      : ((btn.closest('[role="presentation"]') as HTMLElement | null) ?? btn);
+  markLoose(target, attr);
+}
+
+function markSeenStories(root: ParentNode, tray: HTMLElement | null): void {
   if (!options.seenStories) return;
-
-  const tray = findStoryTray(root);
-
-  // 1) Hide each already-viewed ring (matches the live DOM: "Story by x, seen")
   const scope: ParentNode = tray ?? root;
   for (const btn of scope.querySelectorAll(STORY_BUTTON_SEL)) {
     if (!(btn instanceof HTMLElement)) continue;
     const label = btn.getAttribute('aria-label') || '';
-    const isMutedLabel = /muted|silenciad|sourdine|disattivat|stumm/i.test(label);
-    const isSeen = SEEN_STORY_RE.test(label);
-    if (!isSeen && !isMutedLabel) continue;
+    if (YOUR_STORY_RE.test(label.trim())) continue;
+    if (!SEEN_STORY_RE.test(label)) continue;
+    // Don’t steal muted-labeled rings when muted option owns them
+    if (MUTED_IN_LABEL_RE.test(label) && options.mutedStories) continue;
+    markStoryItem(btn, 'data-mutegram-seen-story');
+  }
+}
 
-    const item =
-      (btn.closest('li') as HTMLElement | null) ||
-      (btn.closest('[role="presentation"]') as HTMLElement | null) ||
-      btn;
-    if (item instanceof HTMLElement && !isUnsafeContainer(item)) {
-      // Prefer the <li> so username + ring both disappear
-      const li = btn.closest('li');
-      mark(li instanceof HTMLElement ? li : item, 'data-mutegram-seen-story');
+function markMutedStories(root: ParentNode, tray: HTMLElement | null): void {
+  if (!options.mutedStories) return;
+
+  const scope: ParentNode = tray ?? root;
+
+  // Explicit muted wording in aria-label
+  for (const btn of scope.querySelectorAll(STORY_BUTTON_SEL)) {
+    if (!(btn instanceof HTMLElement)) continue;
+    const label = btn.getAttribute('aria-label') || '';
+    if (MUTED_IN_LABEL_RE.test(label)) {
+      markStoryItem(btn, 'data-mutegram-muted-story');
     }
   }
 
   if (!tray) return;
 
-  // 2) Explicit “Muted accounts” heading (when Instagram shows one)
+  // “Muted accounts” / “Contas silenciadas” heading
   let mutedLabel: HTMLElement | null = null;
   const headingScope: ParentNode = tray.parentElement ?? tray;
   for (const leaf of headingScope.querySelectorAll('span, div, h2, h3, button, a')) {
@@ -214,33 +251,108 @@ function markSeenAndMutedStories(root: ParentNode): void {
       break;
     }
   }
-
   if (!mutedLabel) return;
 
-  let section: HTMLElement = mutedLabel;
-  for (let i = 0; i < 6 && section.parentElement; i++) {
-    const parentEl: HTMLElement = section.parentElement;
-    if (parentEl.matches('main, body, html, [role="main"]')) break;
-    if (isUnsafeContainer(parentEl) && parentEl !== tray) break;
-    if (!tray.contains(parentEl) && parentEl !== tray.parentElement) break;
-    section = parentEl;
-  }
-  if (!isUnsafeContainer(section)) {
-    mark(section, 'data-mutegram-muted-stories');
-  }
+  markLoose(mutedLabel, 'data-mutegram-muted-stories');
 
   let cursor: HTMLElement | null = mutedLabel;
   while (cursor && cursor !== document.body) {
     let sib: Element | null = cursor.nextElementSibling;
     while (sib) {
-      if (sib instanceof HTMLElement && !isUnsafeContainer(sib)) {
-        mark(sib, 'data-mutegram-muted-story');
+      if (sib instanceof HTMLElement && !sib.querySelector('article')) {
+        // Mark following story rings / blocks after the muted divider
+        if (sib.querySelector(STORY_BUTTON_SEL) || sib.matches(STORY_BUTTON_SEL) || MUTED_HEADING_RE.test(textOf(sib).slice(0, 40))) {
+          markLoose(sib, 'data-mutegram-muted-story');
+        } else if (sib.querySelector('canvas, img') && !sib.querySelector('article')) {
+          markLoose(sib, 'data-mutegram-muted-story');
+        }
       }
       sib = sib.nextElementSibling;
     }
     if (cursor === tray || cursor.parentElement?.matches('main, body, html')) break;
     cursor = cursor.parentElement;
   }
+}
+
+function markTrayChevrons(tray: HTMLElement): void {
+  const roots = [tray, tray.parentElement, tray.parentElement?.parentElement].filter(
+    (n): n is HTMLElement => n instanceof HTMLElement,
+  );
+
+  for (const root of roots) {
+    for (const btn of root.querySelectorAll('button, [role="button"]')) {
+      if (!(btn instanceof HTMLElement)) continue;
+      if (btn.matches(STORY_BUTTON_SEL)) continue;
+      if (btn.querySelector(STORY_BUTTON_SEL)) continue;
+
+      const label = (btn.getAttribute('aria-label') || '').trim();
+      if (label && CHEVRON_LABEL_RE.test(label)) {
+        markLoose(btn, 'data-mutegram-story-chevron');
+        continue;
+      }
+
+      // Chevron-only controls near the tray (no useful aria-label)
+      const svg = btn.querySelector('svg');
+      if (!svg) continue;
+      const t = textOf(btn);
+      if (t.length > 0) continue;
+      // Must be a small control, not a story ring wrapper
+      if (btn.querySelector('canvas, img[alt*="profile" i]')) continue;
+      if (tray.contains(btn) || root === tray.parentElement || (tray.parentElement?.contains(btn) ?? false)) {
+        // Only mark if it's outside the <ul> of rings (arrows sit beside the scroller)
+        const inList = btn.closest('ul');
+        if (inList && inList.querySelector(STORY_BUTTON_SEL)) continue;
+        markLoose(btn, 'data-mutegram-story-chevron');
+      }
+    }
+  }
+}
+
+function remainingVisibleStories(tray: HTMLElement): number {
+  let count = 0;
+  for (const btn of tray.querySelectorAll(STORY_BUTTON_SEL)) {
+    if (!(btn instanceof HTMLElement)) continue;
+    if (btn.closest(HIDDEN_STORY_ATTRS)) continue;
+    count += 1;
+  }
+  return count;
+}
+
+function collapseTrayShell(tray: HTMLElement): void {
+  markLoose(tray, 'data-mutegram-story-tray');
+  markTrayChevrons(tray);
+
+  // Climb wrappers that only exist to hold the tray (removes leftover empty gap).
+  let node: HTMLElement | null = tray;
+  for (let i = 0; i < 3 && node?.parentElement; i++) {
+    const parentEl: HTMLElement = node.parentElement;
+    if (parentEl.matches('main, body, html, [role="main"]')) break;
+    if (parentEl.querySelector('article')) break;
+    const onlyTrayChrome =
+      parentEl.querySelectorAll(STORY_BUTTON_SEL).length === 0 ||
+      remainingVisibleStories(parentEl) === 0 ||
+      options.allStories;
+    if (!onlyTrayChrome) break;
+    markLoose(parentEl, 'data-mutegram-story-tray');
+    node = parentEl;
+  }
+}
+
+function collapseTrayIfEmpty(tray: HTMLElement | null): void {
+  if (!tray) return;
+  if (!options.allStories && !options.seenStories && !options.mutedStories) return;
+
+  markTrayChevrons(tray);
+
+  if (options.allStories) {
+    collapseTrayShell(tray);
+    return;
+  }
+
+  if (remainingVisibleStories(tray) > 0) return;
+
+  // No story rings left — hide the whole tray shell (space + arrows).
+  collapseTrayShell(tray);
 }
 
 function markAlsoFromMeta(root: ParentNode): void {
@@ -281,7 +393,17 @@ function scan(root: ParentNode = document): void {
   if (!anyEnabled()) return;
   clearMarks(root);
   markFollowSuggestions(root);
-  markSeenAndMutedStories(root);
+
+  const tray = findStoryTray(root);
+  if (options.allStories) {
+    // Nuclear option: hide the whole tray regardless of seen/muted.
+    collapseTrayIfEmpty(tray);
+  } else {
+    markSeenStories(root, tray);
+    markMutedStories(root, tray);
+    collapseTrayIfEmpty(tray);
+  }
+
   markAlsoFromMeta(root);
 }
 

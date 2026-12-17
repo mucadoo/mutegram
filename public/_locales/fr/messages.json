@@ -3,7 +3,7 @@
     "message": "MuteGram"
   },
   "extDescription": {
-    "message": "Désencombre Instagram : masquez onglet/page Reels, suggestions, stories vues et Également de Meta."
+    "message": "Désencombre Instagram : masquez onglet/page Reels, suggestions, stories vues/en sourdine et Également de Meta."
   },
   "actionTitle": {
     "message": "MuteGram"
@@ -93,15 +93,27 @@
     "message": "Nav"
   },
   "feature_seenStories_label": {
-    "message": "Masquer stories vues et en sourdine"
+    "message": "Masquer les stories vues"
   },
   "feature_seenStories_description": {
-    "message": "Masque les anneaux de stories déjà vues et la section Comptes en sourdine"
+    "message": "Masque les anneaux de stories déjà vues (aria-label se termine par “vue”/“seen”)"
   },
   "feature_alsoFromMeta_label": {
     "message": "Masquer Également de Meta"
   },
   "feature_alsoFromMeta_description": {
     "message": "Retire l’entrée Également de Meta de la barre latérale"
+  },
+  "feature_mutedStories_label": {
+    "message": "Masquer les stories en sourdine"
+  },
+  "feature_mutedStories_description": {
+    "message": "Masque la section Comptes en sourdine / anneaux en sourdine du plateau"
+  },
+  "feature_allStories_label": {
+    "message": "Masquer toutes les stories"
+  },
+  "feature_allStories_description": {
+    "message": "Supprime tout le plateau de Stories (anneaux, flèches et espace vide)"
   }
 }

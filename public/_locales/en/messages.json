@@ -3,7 +3,7 @@
     "message": "MuteGram"
   },
   "extDescription": {
-    "message": "Declutter Instagram: hide Reels tab/page, follow suggestions, seen stories, and Also from Meta."
+    "message": "Declutter Instagram: hide Reels tab/page, follow suggestions, seen/muted stories, and Also from Meta."
   },
   "actionTitle": {
     "message": "MuteGram"
@@ -93,15 +93,27 @@
     "message": "Nav"
   },
   "feature_seenStories_label": {
-    "message": "Hide seen & muted stories"
+    "message": "Hide seen stories"
   },
   "feature_seenStories_description": {
-    "message": "Hide story rings you’ve already viewed, plus any Muted accounts section in the tray"
+    "message": "Hide story rings you’ve already viewed (aria-label ends with “seen”)"
   },
   "feature_alsoFromMeta_label": {
     "message": "Hide Also from Meta"
   },
   "feature_alsoFromMeta_description": {
     "message": "Remove the Also from Meta entry from the left sidebar"
+  },
+  "feature_mutedStories_label": {
+    "message": "Hide muted stories"
+  },
+  "feature_mutedStories_description": {
+    "message": "Hide the Muted accounts section / muted story rings in the Stories tray"
+  },
+  "feature_allStories_label": {
+    "message": "Hide all stories"
+  },
+  "feature_allStories_description": {
+    "message": "Remove the entire Stories tray (rings, arrows, and empty space)"
   }
 }

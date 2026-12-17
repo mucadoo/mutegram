@@ -1,5 +1,5 @@
 import { loadSettings, type Feature, type Settings } from './shared';
-import { HIDE_SELECTORS, VISUAL_RULES } from './selectors';
+import { HIDE_SELECTORS, TRAY_COLLAPSE_CSS, VISUAL_RULES } from './selectors';
 import { configureFeedMarkers } from './feedMarkers';
 
 const STYLE_ID = 'mutegram-style';
@@ -23,7 +23,10 @@ function buildCss(settings: Settings): string {
     }
   }
 
-  // When on /reels, hide the main surface even if nav selectors miss aria-current.
+  if (settings.allStories || settings.seenStories || settings.mutedStories) {
+    rules.push(TRAY_COLLAPSE_CSS.trim());
+  }
+
   if (settings.reels) {
     rules.push(`html[data-mutegram-path="reels"] main[role="main"] {
   display: none !important;
@@ -35,7 +38,6 @@ function buildCss(settings: Settings): string {
 
 function syncPathAttr(): void {
   const path = location.pathname.replace(/\/+$/, '') || '/';
-  // Only the dedicated Reels browse surface — not single /reel/ posts opened from the home feed.
   const mode = path === '/reels' || path.startsWith('/reels/') ? 'reels' : 'other';
   document.documentElement.setAttribute('data-mutegram-path', mode);
 }
@@ -45,7 +47,9 @@ function applySettings(settings: Settings): void {
   applyCss(buildCss(settings));
   configureFeedMarkers({
     followSuggestions: settings.enabled && settings.followSuggestions,
+    allStories: settings.enabled && settings.allStories,
     seenStories: settings.enabled && settings.seenStories,
+    mutedStories: settings.enabled && settings.mutedStories,
     alsoFromMeta: settings.enabled && settings.alsoFromMeta,
   });
 }
@@ -68,7 +72,6 @@ async function init(): Promise<void> {
     void loadSettings().then(applySettings);
   });
 
-  // Instagram is an SPA — re-sync path attribute on client navigations.
   const notify = (): void => {
     void loadSettings().then(applySettings);
   };

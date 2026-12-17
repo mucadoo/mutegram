@@ -3,7 +3,7 @@
     "message": "MuteGram"
   },
   "extDescription": {
-    "message": "Semplifica Instagram: nascondi scheda/pagina Reels, suggerimenti, storie viste e Anche da Meta."
+    "message": "Semplifica Instagram: nascondi scheda/pagina Reels, suggerimenti, storie viste/silenziate e Anche da Meta."
   },
   "actionTitle": {
     "message": "MuteGram"
@@ -93,15 +93,27 @@
     "message": "Nav"
   },
   "feature_seenStories_label": {
-    "message": "Nascondi storie viste e silenziate"
+    "message": "Nascondi storie viste"
   },
   "feature_seenStories_description": {
-    "message": "Nasconde gli anelli delle storie già viste e la sezione Account silenziati"
+    "message": "Nasconde gli anelli delle storie già viste (aria-label termina con “seen”/visto)"
   },
   "feature_alsoFromMeta_label": {
     "message": "Nascondi Anche da Meta"
   },
   "feature_alsoFromMeta_description": {
     "message": "Rimuove la voce Anche da Meta dalla barra laterale"
+  },
+  "feature_mutedStories_label": {
+    "message": "Nascondi storie silenziate"
+  },
+  "feature_mutedStories_description": {
+    "message": "Nasconde la sezione Account silenziati / anelli silenziati nel vassoio"
+  },
+  "feature_allStories_label": {
+    "message": "Nascondi tutte le storie"
+  },
+  "feature_allStories_description": {
+    "message": "Rimuove l’intero vassoio delle Storie (anelli, frecce e spazio vuoto)"
   }
 }
