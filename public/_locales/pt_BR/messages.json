@@ -115,5 +115,17 @@
   },
   "feature_allStories_description": {
     "message": "Remove toda a bandeja de Stories (anéis, setas e espaço vazio)"
+  },
+  "feature_floatingMessages_label": {
+    "message": "Ocultar mensagens flutuantes"
+  },
+  "feature_floatingMessages_description": {
+    "message": "Oculta o balão flutuante de Mensagens (mantém o link na barra lateral)"
+  },
+  "feature_unreadBadges_label": {
+    "message": "Ocultar badges de não lidas"
+  },
+  "feature_unreadBadges_description": {
+    "message": "Oculta contadores de não lidas em Mensagens e Notificações"
   }
 }

@@ -33,6 +33,8 @@ const ATTRS = [
   'data-mutegram-seen-story',
   'data-mutegram-muted-stories',
   'data-mutegram-muted-story',
+  'data-mutegram-floating-messages',
+  'data-mutegram-unread-badge',
   'data-mutegram-also-from-meta',
   'data-mutegram-story-chevron',
   'data-mutegram-story-tray',
@@ -46,6 +48,8 @@ type MarkerOptions = {
   allStories: boolean;
   seenStories: boolean;
   mutedStories: boolean;
+  floatingMessages: boolean;
+  unreadBadges: boolean;
   alsoFromMeta: boolean;
 };
 
@@ -56,6 +60,8 @@ let options: MarkerOptions = {
   allStories: false,
   seenStories: false,
   mutedStories: false,
+  floatingMessages: false,
+  unreadBadges: false,
   alsoFromMeta: false,
 };
 let scheduled = false;
@@ -67,6 +73,8 @@ function anyEnabled(): boolean {
     options.allStories ||
     options.seenStories ||
     options.mutedStories ||
+    options.floatingMessages ||
+    options.unreadBadges ||
     options.alsoFromMeta
   );
 }
@@ -539,6 +547,108 @@ function collapseTrayIfEmpty(tray: HTMLElement | null): void {
   collapseTrayShell(tray);
 }
 
+
+const MESSAGES_LABEL_RE = /^(messages|mensagens|mensajes|messaggi|nachrichten)$/i;
+const NOTIFICATIONS_LABEL_RE =
+  /^(notifications|notifica[cç][oõ]es|notificaciones|notifiche|benachrichtigungen)$/i;
+const BADGE_HOST_LABEL_RE =
+  /^(messages|mensagens|mensajes|messaggi|nachrichten|notifications|notifica[cç][oõ]es|notificaciones|notifiche|benachrichtigungen|relationships|messenger|direct)$/i;
+
+function isInPrimaryNav(el: Element): boolean {
+  return Boolean(el.closest('nav, [role="navigation"]'));
+}
+
+/** Floating Messages bubble (bottom-right), not the sidebar Messages link. */
+function markFloatingMessages(root: ParentNode): void {
+  if (!options.floatingMessages) return;
+
+  for (const el of root.querySelectorAll(
+    'button[aria-label], div[role="button"], [role="button"]',
+  )) {
+    if (!(el instanceof HTMLElement)) continue;
+    if (el.closest('article')) continue;
+    if (isInPrimaryNav(el)) continue;
+
+    const label = (el.getAttribute('aria-label') || '').trim();
+    const inner = el.querySelector('[aria-label]') as HTMLElement | null;
+    const innerLabel = (inner?.getAttribute('aria-label') || '').trim();
+    const hit =
+      MESSAGES_LABEL_RE.test(label) ||
+      MESSAGES_LABEL_RE.test(innerLabel) ||
+      Boolean(el.querySelector('svg[aria-label="Messages" i], svg[aria-label="Mensagens" i]'));
+    if (!hit) continue;
+
+    // Sidebar Direct uses /direct/ — skip those.
+    const href = (el.closest('a')?.getAttribute('href') || el.getAttribute('href') || '');
+    if (href.startsWith('/direct')) continue;
+
+    markLoose(el, 'data-mutegram-floating-messages');
+  }
+
+  for (const pagelet of root.querySelectorAll(
+    '[data-pagelet="IGDChatTabsRootContentOffMsys"], [data-pagelet*="IGDChat" i]',
+  )) {
+    if (pagelet instanceof HTMLElement) {
+      markLoose(pagelet, 'data-mutegram-floating-messages');
+    }
+  }
+}
+
+function markUnreadBadges(root: ParentNode): void {
+  if (!options.unreadBadges) return;
+
+  // Floating tooltip badges Instagram attaches near nav icons
+  for (const tip of root.querySelectorAll('[role="tooltip"]')) {
+    if (!(tip instanceof HTMLElement)) continue;
+    const sample = `${tip.getAttribute('aria-label') || ''} ${textOf(tip)}`.trim();
+    if (BADGE_HOST_LABEL_RE.test(sample) || /unread|n[aã]o\s*lida|sin\s*leer|non\s*lett/i.test(sample)) {
+      markLoose(tip, 'data-mutegram-unread-badge');
+      continue;
+    }
+    if (
+      tip.querySelector(
+        '[aria-label="Messages" i], [aria-label="Mensagens" i], [aria-label="Notifications" i], [aria-label="Notificações" i], [aria-label="Relationships" i]',
+      )
+    ) {
+      markLoose(tip, 'data-mutegram-unread-badge');
+    }
+  }
+
+  // Count pills on Messages / Notifications nav rows (and floating Messages control)
+  const hosts = root.querySelectorAll(
+    'a[href="/direct/inbox/"], a[href^="/direct/"], a[href*="/accounts/activity"], [aria-label="Notifications" i], [aria-label="Notificações" i], [aria-label="Messages" i], [aria-label="Mensagens" i], svg[aria-label="Notifications" i], svg[aria-label="Messages" i]',
+  );
+
+  for (const host of hosts) {
+    if (!(host instanceof Element)) continue;
+    const row =
+      (host.closest('a, [role="link"], [role="button"], button, div') as HTMLElement | null) ||
+      (host instanceof HTMLElement ? host : null);
+    if (!row) continue;
+
+    // Walk a few ancestors looking for a numeric / unread badge sibling or child
+    let scope: HTMLElement | null = row;
+    for (let depth = 0; depth < 4 && scope; depth++) {
+      for (const el of scope.querySelectorAll('span, div, abbr')) {
+        if (!(el instanceof HTMLElement)) continue;
+        if (el === row) continue;
+        const t = textOf(el);
+        const aria = (el.getAttribute('aria-label') || '').trim();
+        const looksLikeCount =
+          /^\d{1,3}\+?$/.test(t) ||
+          /^\d{1,3}\+?$/.test(aria) ||
+          /\bunread\b|\bn[aã]o\s*lida|\bnotif/i.test(aria);
+        if (!looksLikeCount) continue;
+        // Avoid hiding usernames / big text blocks
+        if (t.length > 4 && !/^\d/.test(t)) continue;
+        markLoose(el, 'data-mutegram-unread-badge');
+      }
+      scope = scope.parentElement;
+      if (scope?.matches('nav, body, html, main, [role="navigation"]')) break;
+    }
+  }
+}
+
 function markAlsoFromMeta(root: ParentNode): void {
   if (!options.alsoFromMeta) return;
 
@@ -590,6 +700,8 @@ function scan(root: ParentNode = document): void {
     collapseTrayIfEmpty(tray);
   }
 
+  markFloatingMessages(root);
+  markUnreadBadges(root);
   markAlsoFromMeta(root);
 }
 

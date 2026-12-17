@@ -115,5 +115,17 @@
   },
   "feature_allStories_description": {
     "message": "Remove the entire Stories tray (rings, arrows, and empty space)"
+  },
+  "feature_floatingMessages_label": {
+    "message": "Hide floating messages"
+  },
+  "feature_floatingMessages_description": {
+    "message": "Hide the floating Messages bubble / chat launcher (keeps the sidebar Messages link)"
+  },
+  "feature_unreadBadges_label": {
+    "message": "Hide unread badges"
+  },
+  "feature_unreadBadges_description": {
+    "message": "Hide unread count badges on Messages and Notifications"
   }
 }

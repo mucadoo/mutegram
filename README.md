@@ -24,6 +24,8 @@ Instagram pushes the Reels doomscroll surface, “Suggested for you” follow ca
 - **Hide all stories** — remove the entire Stories tray (rings, arrows, empty space)
 - **Hide seen stories** — story rings marked as already viewed
 - **Hide muted stories** — Muted accounts section / muted rings in the Stories tray
+- **Hide floating messages** — floating Messages bubble / chat launcher
+- **Hide unread badges** — Messages and Notifications count badges
 - **Hide Also from Meta** — the Also from Meta sidebar entry
 - **Hide follow suggestions** — sidebar / in-feed “Suggested for you” account blocks
 - **Hide muted stories** — the Muted accounts section at the end of the Stories tray

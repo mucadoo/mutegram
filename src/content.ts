@@ -53,6 +53,8 @@ function applySettings(settings: Settings): void {
     allStories: settings.enabled && settings.allStories,
     seenStories: settings.enabled && settings.seenStories,
     mutedStories: settings.enabled && settings.mutedStories,
+    floatingMessages: settings.enabled && settings.floatingMessages,
+    unreadBadges: settings.enabled && settings.unreadBadges,
     alsoFromMeta: settings.enabled && settings.alsoFromMeta,
   });
 }

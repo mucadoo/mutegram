@@ -115,5 +115,17 @@
   },
   "feature_allStories_description": {
     "message": "Supprime tout le plateau de Stories (anneaux, flèches et espace vide)"
+  },
+  "feature_floatingMessages_label": {
+    "message": "Masquer les messages flottants"
+  },
+  "feature_floatingMessages_description": {
+    "message": "Masque la bulle flottante Messages (conserve le lien de la barre latérale)"
+  },
+  "feature_unreadBadges_label": {
+    "message": "Masquer les badges non lus"
+  },
+  "feature_unreadBadges_description": {
+    "message": "Masque les compteurs non lus sur Messages et Notifications"
   }
 }

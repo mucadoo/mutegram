@@ -30,6 +30,11 @@ export const HIDE_SELECTORS: Partial<Record<Feature, string[]>> = {
     '[data-mutegram-muted-stories]',
     '[data-mutegram-muted-story]',
   ],
+  floatingMessages: [
+    '[data-mutegram-floating-messages]',
+    '[data-pagelet="IGDChatTabsRootContentOffMsys"]',
+  ],
+  unreadBadges: ['[data-mutegram-unread-badge]'],
   alsoFromMeta: ['[data-mutegram-also-from-meta]'],
 };
 

@@ -115,5 +115,17 @@
   },
   "feature_allStories_description": {
     "message": "Rimuove l’intero vassoio delle Storie (anelli, frecce e spazio vuoto)"
+  },
+  "feature_floatingMessages_label": {
+    "message": "Nascondi messaggi floating"
+  },
+  "feature_floatingMessages_description": {
+    "message": "Nasconde la bolla floating di Messaggi (mantiene il link nella barra laterale)"
+  },
+  "feature_unreadBadges_label": {
+    "message": "Nascondi badge non letti"
+  },
+  "feature_unreadBadges_description": {
+    "message": "Nasconde i contatori non letti su Messaggi e Notifiche"
   }
 }

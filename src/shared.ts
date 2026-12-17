@@ -41,6 +41,16 @@ export const FEATURES = {
       'Hide muted rings at the end of the Stories tray (Instagram’s muted style group), plus any Muted accounts label',
     category: 'feed',
   },
+  floatingMessages: {
+    label: 'Hide floating messages',
+    description: 'Hide the floating Messages bubble / chat launcher (keeps the sidebar Messages link)',
+    category: 'nav',
+  },
+  unreadBadges: {
+    label: 'Hide unread badges',
+    description: 'Hide unread count badges on Messages and Notifications',
+    category: 'nav',
+  },
   alsoFromMeta: {
     label: 'Hide Also from Meta',
     description: 'Remove the Also from Meta entry from the left sidebar',
@@ -68,12 +78,14 @@ export const DEFAULT_SETTINGS: Settings = {
   uiLanguage: '',
   uiTheme: 'system',
   popupSize: 'compact',
-  reels: true,
-  followSuggestions: true,
+  reels: false,
+  followSuggestions: false,
   allStories: false,
-  seenStories: true,
-  mutedStories: true,
-  alsoFromMeta: true,
+  seenStories: false,
+  mutedStories: false,
+  floatingMessages: false,
+  unreadBadges: false,
+  alsoFromMeta: false,
 };
 
 export async function loadSettings(): Promise<Settings> {
