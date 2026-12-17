@@ -466,36 +466,56 @@ function markMutedStories(root: ParentNode, tray: HTMLElement | null): void {
   }
 }
 
+function isStoryTrayChevron(btn: HTMLElement, tray: HTMLElement): boolean {
+  // Never touch post carousel / in-article controls.
+  if (btn.closest('article')) return false;
+  if (btn.matches(STORY_BUTTON_SEL) || btn.querySelector(STORY_BUTTON_SEL)) return false;
+
+  const label = (btn.getAttribute('aria-label') || '').trim();
+  const labeled = Boolean(label && CHEVRON_LABEL_RE.test(label));
+  const svgOnly =
+    Boolean(btn.querySelector('svg')) &&
+    textOf(btn).length === 0 &&
+    !btn.querySelector('canvas, img[alt*="profile" i]');
+
+  if (!labeled && !svgOnly) return false;
+
+  // Must live inside the tray, or be an immediate sibling of the tray /
+  // its direct child scroller — not somewhere else under a shared ancestor
+  // that also wraps the feed (that was hiding post “Next” arrows).
+  if (tray.contains(btn)) {
+    const inRingList = btn.closest('ul');
+    if (inRingList && inRingList.querySelector(STORY_BUTTON_SEL)) return false;
+    return true;
+  }
+
+  if (btn.parentElement === tray.parentElement) return true;
+
+  const inner = tray.firstElementChild;
+  if (inner instanceof HTMLElement && btn.parentElement === inner.parentElement) {
+    return true;
+  }
+
+  return false;
+}
+
 function markTrayChevrons(tray: HTMLElement): void {
-  const roots = [tray, tray.parentElement, tray.parentElement?.parentElement].filter(
-    (n): n is HTMLElement => n instanceof HTMLElement,
-  );
+  // Limit search to the tray + a thin sibling band (not tray.parent subtree).
+  const scopes: ParentNode[] = [tray];
+  if (tray.parentElement) {
+    for (const sib of tray.parentElement.children) {
+      if (sib === tray || !(sib instanceof HTMLElement)) continue;
+      // Only immediate sibling branches that do not contain articles
+      if (sib.querySelector('article')) continue;
+      scopes.push(sib);
+    }
+  }
 
-  for (const root of roots) {
-    for (const btn of root.querySelectorAll('button, [role="button"]')) {
+  for (const scope of scopes) {
+    for (const btn of scope.querySelectorAll('button, [role="button"]')) {
       if (!(btn instanceof HTMLElement)) continue;
-      if (btn.matches(STORY_BUTTON_SEL)) continue;
-      if (btn.querySelector(STORY_BUTTON_SEL)) continue;
-
-      const label = (btn.getAttribute('aria-label') || '').trim();
-      if (label && CHEVRON_LABEL_RE.test(label)) {
-        markLoose(btn, 'data-mutegram-story-chevron');
-        continue;
-      }
-
-      // Chevron-only controls near the tray (no useful aria-label)
-      const svg = btn.querySelector('svg');
-      if (!svg) continue;
-      const t = textOf(btn);
-      if (t.length > 0) continue;
-      // Must be a small control, not a story ring wrapper
-      if (btn.querySelector('canvas, img[alt*="profile" i]')) continue;
-      if (tray.contains(btn) || root === tray.parentElement || (tray.parentElement?.contains(btn) ?? false)) {
-        // Only mark if it's outside the <ul> of rings (arrows sit beside the scroller)
-        const inList = btn.closest('ul');
-        if (inList && inList.querySelector(STORY_BUTTON_SEL)) continue;
-        markLoose(btn, 'data-mutegram-story-chevron');
-      }
+      if (!isStoryTrayChevron(btn, tray)) continue;
+      markLoose(btn, 'data-mutegram-story-chevron');
     }
   }
 }
