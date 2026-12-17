@@ -3,7 +3,7 @@
     "message": "MuteGram"
   },
   "extDescription": {
-    "message": "Désencombre Instagram : masquez l’onglet/page Reels, les suggestions de suivi et les stories en sourdine."
+    "message": "Désencombre Instagram : masquez onglet/page Reels, suggestions, stories vues et Également de Meta."
   },
   "actionTitle": {
     "message": "MuteGram"
@@ -39,19 +39,13 @@
     "message": "Masquer l’onglet et la page Reels"
   },
   "feature_reels_description": {
-    "message": "Retire le bouton Reels de la navigation et bloque la page /reels — ne masque pas les reels du fil"
+    "message": "Retire le bouton Reels et bloque la page /reels — ne masque pas les reels du fil"
   },
   "feature_followSuggestions_label": {
     "message": "Masquer les suggestions de suivi"
   },
   "feature_followSuggestions_description": {
     "message": "Masque « Suggestions pour vous » dans la barre latérale et le fil"
-  },
-  "feature_mutedStories_label": {
-    "message": "Masquer les stories en sourdine"
-  },
-  "feature_mutedStories_description": {
-    "message": "Masque la section Comptes en sourdine à la fin du plateau de Stories"
   },
   "languageLabel": {
     "message": "Langue"
@@ -94,5 +88,20 @@
   },
   "popupSizeRoomy": {
     "message": "Spacieux"
+  },
+  "categoryNav": {
+    "message": "Nav"
+  },
+  "feature_seenStories_label": {
+    "message": "Masquer stories vues et en sourdine"
+  },
+  "feature_seenStories_description": {
+    "message": "Masque les anneaux de stories déjà vues et la section Comptes en sourdine"
+  },
+  "feature_alsoFromMeta_label": {
+    "message": "Masquer Également de Meta"
+  },
+  "feature_alsoFromMeta_description": {
+    "message": "Retire l’entrée Également de Meta de la barre latérale"
   }
 }

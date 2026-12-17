@@ -66,6 +66,7 @@ function applyChromeAppearance(): void {
 
 function categoryLabel(id: 'all' | Category): string {
   if (id === 'all') return t('tabAll');
+  if (id === 'nav') return t('categoryNav');
   return t('categoryFeed');
 }
 
@@ -128,7 +129,7 @@ function syncChrome(): void {
 
 function renderTabs(): void {
   tabsEl.innerHTML = '';
-  const tabs: Array<'all' | Category> = ['all', 'feed'];
+  const tabs: Array<'all' | Category> = ['all', 'feed', 'nav'];
 
   for (const id of tabs) {
     const btn = document.createElement('button');

@@ -3,7 +3,7 @@
     "message": "MuteGram"
   },
   "extDescription": {
-    "message": "Limpia Instagram: oculta la pestaña/página de Reels, sugerencias de seguir e historias silenciadas."
+    "message": "Limpia Instagram: oculta pestaña/página de Reels, sugerencias, historias vistas y También de Meta."
   },
   "actionTitle": {
     "message": "MuteGram"
@@ -39,19 +39,13 @@
     "message": "Ocultar pestaña y página de Reels"
   },
   "feature_reels_description": {
-    "message": "Quita el botón de Reels de la navegación y bloquea la página /reels — no oculta reels del feed principal"
+    "message": "Quita el botón de Reels y bloquea la página /reels — no oculta reels del feed"
   },
   "feature_followSuggestions_label": {
     "message": "Ocultar sugerencias de seguir"
   },
   "feature_followSuggestions_description": {
     "message": "Oculta “Sugerencias para ti” en la barra lateral y el feed"
-  },
-  "feature_mutedStories_label": {
-    "message": "Ocultar historias silenciadas"
-  },
-  "feature_mutedStories_description": {
-    "message": "Oculta la sección Cuentas silenciadas al final de la bandeja de Stories"
   },
   "languageLabel": {
     "message": "Idioma"
@@ -94,5 +88,20 @@
   },
   "popupSizeRoomy": {
     "message": "Amplio"
+  },
+  "categoryNav": {
+    "message": "Nav"
+  },
+  "feature_seenStories_label": {
+    "message": "Ocultar historias vistas y silenciadas"
+  },
+  "feature_seenStories_description": {
+    "message": "Oculta anillos de historias ya vistas y la sección Cuentas silenciadas"
+  },
+  "feature_alsoFromMeta_label": {
+    "message": "Ocultar También de Meta"
+  },
+  "feature_alsoFromMeta_description": {
+    "message": "Quita la entrada También de Meta de la barra lateral"
   }
 }

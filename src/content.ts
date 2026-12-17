@@ -45,7 +45,8 @@ function applySettings(settings: Settings): void {
   applyCss(buildCss(settings));
   configureFeedMarkers({
     followSuggestions: settings.enabled && settings.followSuggestions,
-    mutedStories: settings.enabled && settings.mutedStories,
+    seenStories: settings.enabled && settings.seenStories,
+    alsoFromMeta: settings.enabled && settings.alsoFromMeta,
   });
 }
 

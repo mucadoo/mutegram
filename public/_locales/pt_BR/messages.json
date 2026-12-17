@@ -3,7 +3,7 @@
     "message": "MuteGram"
   },
   "extDescription": {
-    "message": "Organize o Instagram: oculte a aba/página de Reels, sugestões de seguir e stories silenciados."
+    "message": "Organize o Instagram: oculte aba/página de Reels, sugestões, stories vistos e Também da Meta."
   },
   "actionTitle": {
     "message": "MuteGram"
@@ -39,19 +39,13 @@
     "message": "Ocultar aba e página de Reels"
   },
   "feature_reels_description": {
-    "message": "Remove o botão de Reels na navegação e bloqueia a página /reels — não oculta reels que aparecem no feed"
+    "message": "Remove o botão de Reels na navegação e bloqueia a página /reels — não oculta reels do feed"
   },
   "feature_followSuggestions_label": {
     "message": "Ocultar sugestões de seguir"
   },
   "feature_followSuggestions_description": {
     "message": "Oculta “Sugestões para você” na barra lateral e no feed"
-  },
-  "feature_mutedStories_label": {
-    "message": "Ocultar stories silenciados"
-  },
-  "feature_mutedStories_description": {
-    "message": "Oculta a seção Contas silenciadas no final da bandeja de Stories"
   },
   "languageLabel": {
     "message": "Idioma"
@@ -94,5 +88,20 @@
   },
   "popupSizeRoomy": {
     "message": "Espaçoso"
+  },
+  "categoryNav": {
+    "message": "Nav"
+  },
+  "feature_seenStories_label": {
+    "message": "Ocultar stories vistos e silenciados"
+  },
+  "feature_seenStories_description": {
+    "message": "Oculta anéis de stories já vistos e a seção Contas silenciadas na bandeja"
+  },
+  "feature_alsoFromMeta_label": {
+    "message": "Ocultar Também da Meta"
+  },
+  "feature_alsoFromMeta_description": {
+    "message": "Remove a entrada Também da Meta da barra lateral"
   }
 }

@@ -3,7 +3,7 @@
     "message": "MuteGram"
   },
   "extDescription": {
-    "message": "Declutter Instagram: hide the Reels tab & page, follow suggestions, and muted stories."
+    "message": "Declutter Instagram: hide Reels tab/page, follow suggestions, seen stories, and Also from Meta."
   },
   "actionTitle": {
     "message": "MuteGram"
@@ -47,12 +47,6 @@
   "feature_followSuggestions_description": {
     "message": "Hide “Suggested for you” accounts in the sidebar and feed"
   },
-  "feature_mutedStories_label": {
-    "message": "Hide muted stories"
-  },
-  "feature_mutedStories_description": {
-    "message": "Hide the Muted accounts section at the end of the Stories tray"
-  },
   "languageLabel": {
     "message": "Language"
   },
@@ -94,5 +88,20 @@
   },
   "popupSizeRoomy": {
     "message": "Roomy"
+  },
+  "categoryNav": {
+    "message": "Nav"
+  },
+  "feature_seenStories_label": {
+    "message": "Hide seen & muted stories"
+  },
+  "feature_seenStories_description": {
+    "message": "Hide story rings you’ve already viewed, plus any Muted accounts section in the tray"
+  },
+  "feature_alsoFromMeta_label": {
+    "message": "Hide Also from Meta"
+  },
+  "feature_alsoFromMeta_description": {
+    "message": "Remove the Also from Meta entry from the left sidebar"
   }
 }

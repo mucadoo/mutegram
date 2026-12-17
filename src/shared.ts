@@ -1,6 +1,6 @@
 import { ensureUiLanguage } from './i18n';
 
-export type Category = 'feed';
+export type Category = 'feed' | 'nav';
 
 export interface FeatureMeta {
   label: string;
@@ -10,6 +10,7 @@ export interface FeatureMeta {
 
 export const CATEGORIES: Record<Category, string> = {
   feed: 'Feed',
+  nav: 'Nav',
 };
 
 export const FEATURES = {
@@ -24,10 +25,16 @@ export const FEATURES = {
     description: 'Hide “Suggested for you” accounts in the sidebar and feed',
     category: 'feed',
   },
-  mutedStories: {
-    label: 'Hide muted stories',
-    description: 'Hide the Muted accounts section at the end of the Stories tray',
+  seenStories: {
+    label: 'Hide seen & muted stories',
+    description:
+      'Hide story rings you’ve already viewed (aria “seen”), plus any Muted accounts section in the tray',
     category: 'feed',
+  },
+  alsoFromMeta: {
+    label: 'Hide Also from Meta',
+    description: 'Remove the Also from Meta entry from the left sidebar',
+    category: 'nav',
   },
 } as const satisfies Record<string, FeatureMeta>;
 
@@ -53,12 +60,21 @@ export const DEFAULT_SETTINGS: Settings = {
   popupSize: 'compact',
   reels: true,
   followSuggestions: true,
-  mutedStories: true,
+  seenStories: true,
+  alsoFromMeta: true,
 };
 
 export async function loadSettings(): Promise<Settings> {
-  const stored = await chrome.storage.sync.get(DEFAULT_SETTINGS);
-  const settings = { ...DEFAULT_SETTINGS, ...stored } as Settings;
+  const stored = (await chrome.storage.sync.get({
+    ...DEFAULT_SETTINGS,
+    mutedStories: false,
+  })) as Partial<Settings> & { mutedStories?: boolean };
+
+  const settings: Settings = { ...DEFAULT_SETTINGS, ...stored };
+  // Migrate older builds that used mutedStories
+  if (typeof stored.mutedStories === 'boolean' && stored.seenStories === undefined) {
+    settings.seenStories = stored.mutedStories;
+  }
   settings.uiLanguage = await ensureUiLanguage(settings.uiLanguage);
   return settings;
 }
