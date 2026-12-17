@@ -37,7 +37,8 @@ export const FEATURES = {
   },
   mutedStories: {
     label: 'Hide muted stories',
-    description: 'Hide the Muted accounts section / muted story rings in the Stories tray',
+    description:
+      'Hide muted rings at the end of the Stories tray (Instagram’s muted style group), plus any Muted accounts label',
     category: 'feed',
   },
   alsoFromMeta: {

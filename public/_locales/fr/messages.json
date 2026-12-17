@@ -108,7 +108,7 @@
     "message": "Masquer les stories en sourdine"
   },
   "feature_mutedStories_description": {
-    "message": "Masque la section Comptes en sourdine / anneaux en sourdine du plateau"
+    "message": "Masque les anneaux en sourdine en fin de plateau (groupe de style Instagram), plus le libellé Comptes en sourdine"
   },
   "feature_allStories_label": {
     "message": "Masquer toutes les stories"

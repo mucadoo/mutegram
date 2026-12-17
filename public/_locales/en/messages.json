@@ -108,7 +108,7 @@
     "message": "Hide muted stories"
   },
   "feature_mutedStories_description": {
-    "message": "Hide the Muted accounts section / muted story rings in the Stories tray"
+    "message": "Hide muted rings at the end of the Stories tray (Instagram’s muted style group), plus any Muted accounts label"
   },
   "feature_allStories_label": {
     "message": "Hide all stories"

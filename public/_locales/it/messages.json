@@ -108,7 +108,7 @@
     "message": "Nascondi storie silenziate"
   },
   "feature_mutedStories_description": {
-    "message": "Nasconde la sezione Account silenziati / anelli silenziati nel vassoio"
+    "message": "Nasconde gli anelli silenziati in fondo al vassoio (gruppo di stile di Instagram), più l’etichetta Account silenziati"
   },
   "feature_allStories_label": {
     "message": "Nascondi tutte le storie"

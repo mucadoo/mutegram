@@ -208,6 +208,114 @@ function markStoryItem(btn: HTMLElement, attr: 'data-mutegram-seen-story' | 'dat
   markLoose(target, attr);
 }
 
+function orderedStoryButtons(tray: HTMLElement): HTMLElement[] {
+  const buttons: HTMLElement[] = [];
+  const lists = tray.querySelectorAll('ul');
+  const roots: ParentNode[] = lists.length > 0 ? [...lists] : [tray];
+
+  for (const root of roots) {
+    const items =
+      root instanceof HTMLUListElement
+        ? [...root.children]
+        : [...root.querySelectorAll(STORY_BUTTON_SEL)];
+
+    for (const item of items) {
+      if (!(item instanceof HTMLElement)) continue;
+      const btn = item.matches(STORY_BUTTON_SEL)
+        ? item
+        : item.querySelector(STORY_BUTTON_SEL);
+      if (!(btn instanceof HTMLElement)) continue;
+      const label = (btn.getAttribute('aria-label') || '').trim();
+      if (YOUR_STORY_RE.test(label)) continue;
+      if (!buttons.includes(btn)) buttons.push(btn);
+    }
+  }
+  return buttons;
+}
+
+/**
+ * Instagram web often gives muted rings an extra hashed class that unmuted
+ * rings lack (e.g. the group from jefersonpezotti onward in the tray).
+ * We detect that class dynamically: it must appear only as a contiguous
+ * suffix of the tray, never hard-coded (hashes change).
+ */
+function markMutedByStyleSuffix(tray: HTMLElement): boolean {
+  const buttons = orderedStoryButtons(tray);
+  if (buttons.length < 2) return false;
+
+  const classSets = buttons.map((btn) => new Set([...btn.classList]));
+  const counts = new Map<string, number>();
+  for (const set of classSets) {
+    for (const cls of set) {
+      counts.set(cls, (counts.get(cls) || 0) + 1);
+    }
+  }
+
+  const n = buttons.length;
+  let bestClass: string | null = null;
+  let bestStart = -1;
+  let bestCount = 0;
+
+  for (const [cls, count] of counts) {
+    if (count < 1 || count >= n) continue;
+
+    const has = classSets.map((set) => set.has(cls));
+    const first = has.indexOf(true);
+    if (first <= 0) continue; // need at least one unmuted ring before muted
+
+    let isSuffix = true;
+    for (let i = 0; i < first; i++) {
+      if (has[i]) {
+        isSuffix = false;
+        break;
+      }
+    }
+    for (let i = first; i < n; i++) {
+      if (!has[i]) {
+        isSuffix = false;
+        break;
+      }
+    }
+    if (!isSuffix) continue;
+
+    // Prefer the longest muted suffix (most rings with that class)
+    if (count > bestCount) {
+      bestClass = cls;
+      bestStart = first;
+      bestCount = count;
+    }
+  }
+
+  if (bestClass === null || bestStart < 0) {
+    // Fallback: opacity / filter difference forming a tray suffix
+    const styles = buttons.map((btn) => {
+      const cs = getComputedStyle(btn);
+      const filter = cs.filter || '';
+      const mutedLook =
+        parseFloat(cs.opacity || '1') < 0.999 ||
+        /grayscale|saturate\(0|brightness\(0/i.test(filter);
+      return mutedLook;
+    });
+    const first = styles.indexOf(true);
+    if (first <= 0) return false;
+    if (styles.slice(0, first).some(Boolean)) return false;
+    if (styles.slice(first).some((v) => !v)) return false;
+    for (let i = first; i < n; i++) {
+      markStoryItem(buttons[i], 'data-mutegram-muted-story');
+    }
+    return true;
+  }
+
+  for (let i = bestStart; i < n; i++) {
+    markStoryItem(buttons[i], 'data-mutegram-muted-story');
+  }
+  return true;
+}
+
+function isMutedMarked(btn: HTMLElement): boolean {
+  return Boolean(btn.closest('[data-mutegram-muted-story], [data-mutegram-muted-stories]'));
+}
+
 function markSeenStories(root: ParentNode, tray: HTMLElement | null): void {
   if (!options.seenStories) return;
   const scope: ParentNode = tray ?? root;
@@ -216,8 +324,8 @@ function markSeenStories(root: ParentNode, tray: HTMLElement | null): void {
     const label = btn.getAttribute('aria-label') || '';
     if (YOUR_STORY_RE.test(label.trim())) continue;
     if (!SEEN_STORY_RE.test(label)) continue;
-    // Don’t steal muted-labeled rings when muted option owns them
-    if (MUTED_IN_LABEL_RE.test(label) && options.mutedStories) continue;
+    // Keep muted rings under the muted toggle when that option is on
+    if (options.mutedStories && (MUTED_IN_LABEL_RE.test(label) || isMutedMarked(btn))) continue;
     markStoryItem(btn, 'data-mutegram-seen-story');
   }
 }
@@ -238,7 +346,10 @@ function markMutedStories(root: ParentNode, tray: HTMLElement | null): void {
 
   if (!tray) return;
 
-  // “Muted accounts” / “Contas silenciadas” heading
+  // Primary path on current Instagram web: extra style class on the muted suffix
+  markMutedByStyleSuffix(tray);
+
+  // “Muted accounts” / “Contas silenciadas” heading (when present)
   let mutedLabel: HTMLElement | null = null;
   const headingScope: ParentNode = tray.parentElement ?? tray;
   for (const leaf of headingScope.querySelectorAll('span, div, h2, h3, button, a')) {
@@ -260,8 +371,11 @@ function markMutedStories(root: ParentNode, tray: HTMLElement | null): void {
     let sib: Element | null = cursor.nextElementSibling;
     while (sib) {
       if (sib instanceof HTMLElement && !sib.querySelector('article')) {
-        // Mark following story rings / blocks after the muted divider
-        if (sib.querySelector(STORY_BUTTON_SEL) || sib.matches(STORY_BUTTON_SEL) || MUTED_HEADING_RE.test(textOf(sib).slice(0, 40))) {
+        if (
+          sib.querySelector(STORY_BUTTON_SEL) ||
+          sib.matches(STORY_BUTTON_SEL) ||
+          MUTED_HEADING_RE.test(textOf(sib).slice(0, 40))
+        ) {
           markLoose(sib, 'data-mutegram-muted-story');
         } else if (sib.querySelector('canvas, img') && !sib.querySelector('article')) {
           markLoose(sib, 'data-mutegram-muted-story');
@@ -399,8 +513,9 @@ function scan(root: ParentNode = document): void {
     // Nuclear option: hide the whole tray regardless of seen/muted.
     collapseTrayIfEmpty(tray);
   } else {
-    markSeenStories(root, tray);
+    // Muted first so “seen” can leave muted rings to the muted toggle.
     markMutedStories(root, tray);
+    markSeenStories(root, tray);
     collapseTrayIfEmpty(tray);
   }
 

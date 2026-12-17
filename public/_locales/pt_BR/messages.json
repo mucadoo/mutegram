@@ -108,7 +108,7 @@
     "message": "Ocultar stories silenciados"
   },
   "feature_mutedStories_description": {
-    "message": "Oculta a seção Contas silenciadas / anéis silenciados na bandeja de Stories"
+    "message": "Oculta anéis silenciados no fim da bandeja de Stories (grupo de estilo do Instagram), além do rótulo Contas silenciadas"
   },
   "feature_allStories_label": {
     "message": "Ocultar todos os stories"
