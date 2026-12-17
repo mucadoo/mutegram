@@ -19,7 +19,11 @@ export const HIDE_SELECTORS: Partial<Record<Feature, string[]>> = {
     'article:has(a[href*="/reel/"])',
     '[data-mutegram-reels-shelf]',
   ],
-  followSuggestions: ['[data-mutegram-follow-suggestions]'],
+  followSuggestions: [
+    '[data-mutegram-follow-suggestions]',
+    // Narrow CSS assist: “See all” people-explore link itself (markers hide the block)
+    'a[href="/explore/people/"]',
+  ],
   mutedStories: [
     '[data-mutegram-muted-stories]',
     '[data-mutegram-muted-story]',
