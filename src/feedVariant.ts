@@ -42,6 +42,8 @@ let options: FeedVariantOptions = {
 let navigating = false;
 let mountObserver: MutationObserver | null = null;
 let clickBound = false;
+let applyingDom = false;
+let mountScheduled = false;
 
 function isHomePath(): boolean {
   const path = location.pathname.replace(/\/+$/, '') || '/';
@@ -292,20 +294,11 @@ function setElementLabelText(el: HTMLElement, text: string): void {
 }
 
 function ensureVisibleLabel(root: HTMLElement, text: string): void {
-  // Unhide any label Instagram may keep clipped in narrow layouts.
-  for (const el of root.querySelectorAll('span, div')) {
-    if (!(el instanceof HTMLElement)) continue;
-    if (el.querySelector('svg, img, canvas')) continue;
-    const style = el.getAttribute('style') || '';
-    if (/clip\s*:|font-size:\s*0|width:\s*0|height:\s*0|display:\s*none/i.test(style)) {
-      el.style.clip = 'auto';
-      el.style.width = '';
-      el.style.height = '';
-      el.style.fontSize = '';
-      el.style.display = '';
-      el.style.overflow = '';
-      el.style.position = '';
-    }
+  // Already stamped — only refresh text (never append again).
+  const stamped = root.querySelector('[data-mutegram-feed-label]') as HTMLElement | null;
+  if (stamped) {
+    if ((stamped.textContent || '').trim() !== text) setElementLabelText(stamped, text);
+    return;
   }
 
   const template = findNavLabelTemplate();
@@ -321,7 +314,6 @@ function ensureVisibleLabel(root: HTMLElement, text: string): void {
     }
   }
 
-  // Any short non-icon text leaf near the icon (cloned Home label in any locale).
   if (!existing) {
     for (const el of root.querySelectorAll('span')) {
       if (!(el instanceof HTMLElement)) continue;
@@ -337,7 +329,6 @@ function ensureVisibleLabel(root: HTMLElement, text: string): void {
 
   if (existing) {
     if (template && existing !== template) {
-      // Match typography classes from a labeled sibling nav item.
       existing.className = template.className;
     }
     setElementLabelText(existing, text);
@@ -359,11 +350,8 @@ function ensureVisibleLabel(root: HTMLElement, text: string): void {
   const svg = root.querySelector('svg');
   const iconBox = svg?.parentElement;
   const row = iconBox?.parentElement;
-  if (row) {
-    row.appendChild(label);
-  } else {
-    root.appendChild(label);
-  }
+  if (row) row.appendChild(label);
+  else root.appendChild(label);
 }
 
 function replaceLabelText(root: HTMLElement, text: string): void {
@@ -467,8 +455,12 @@ function refreshNavState(): void {
   const active = activeVariant();
   const home = findHomeLink();
   if (home) {
-    home.setAttribute('aria-current', active === 'home' ? 'page' : 'false');
-    home.setAttribute('href', urlForVariant('home'));
+    const homeHref = urlForVariant('home');
+    if (home.getAttribute('href') !== homeHref) home.setAttribute('href', homeHref);
+    const homeCurrent = active === 'home' ? 'page' : 'false';
+    if (home.getAttribute('aria-current') !== homeCurrent) {
+      home.setAttribute('aria-current', homeCurrent);
+    }
   }
 
   for (const row of document.querySelectorAll(`[${NAV_ATTR}]`)) {
@@ -477,11 +469,14 @@ function refreshNavState(): void {
     const link = row.matches('a[href]')
       ? (row as HTMLAnchorElement)
       : (row.querySelector('a[href]') as HTMLAnchorElement | null);
-    if (link) {
-      link.href = urlForVariant(variant);
-      link.setAttribute('aria-current', variant === active ? 'page' : 'false');
-      replaceLabelText(link, labelFor(variant));
+    if (!link) continue;
+    const href = urlForVariant(variant);
+    if (link.getAttribute('href') !== href) link.href = href;
+    const current = variant === active ? 'page' : 'false';
+    if (link.getAttribute('aria-current') !== current) {
+      link.setAttribute('aria-current', current);
     }
+    // Labels are set once at mount — do not rewrite DOM here (observer loop).
   }
 }
 
@@ -507,19 +502,44 @@ function stopMountObserver(): void {
   mountObserver = null;
 }
 
-function ensureMountObserver(): void {
-  if (mountObserver || !options.feedSwitch) return;
-  mountObserver = new MutationObserver(() => {
-    if (!options.feedSwitch) {
-      stopMountObserver();
+function scheduleMountCheck(): void {
+  if (mountScheduled || applyingDom || !options.feedSwitch) return;
+  mountScheduled = true;
+  requestAnimationFrame(() => {
+    mountScheduled = false;
+    if (!options.feedSwitch || applyingDom) return;
+    // Only remount when our rows were removed by Instagram — never on every mutation.
+    if (!document.querySelector(`[${NAV_ATTR}]`) && findHomeLink()) {
+      mountButtons();
       return;
     }
     patchFeedEntryHrefs();
-    if (!document.querySelector(`[${NAV_ATTR}]`) && findHomeLink()) {
-      mountButtons();
-    } else {
-      refreshNavState();
-    }
+    refreshNavState();
+  });
+}
+
+function ensureMountObserver(): void {
+  if (mountObserver || !options.feedSwitch) return;
+  mountObserver = new MutationObserver((records) => {
+    if (!options.feedSwitch || applyingDom) return;
+    // Ignore mutations we caused inside our own nav rows.
+    const relevant = records.some((record) => {
+      const target = record.target;
+      if (!(target instanceof Node)) return false;
+      if (target instanceof Element && target.closest(`[${NAV_ATTR}]`)) return false;
+      for (const node of record.addedNodes) {
+        if (node instanceof Element && node.closest(`[${NAV_ATTR}]`)) return false;
+      }
+      for (const node of record.removedNodes) {
+        if (node instanceof Element && (node.hasAttribute?.(NAV_ATTR) || node.querySelector?.(`[${NAV_ATTR}]`))) {
+          return true; // our rows removed — remount
+        }
+      }
+      // Home link / sidebar structure changed.
+      return record.type === 'childList';
+    });
+    if (!relevant) return;
+    scheduleMountCheck();
   });
   mountObserver.observe(document.documentElement, { childList: true, subtree: true });
 }
@@ -543,17 +563,29 @@ function mountButtons(): void {
     return;
   }
 
-  // Replace stale copies, keep observer alive while remounting.
-  removeButtons(false);
-  let insertAfter: Element = homeRow;
-  for (const variant of EXTRA_VARIANTS) {
-    const row = cloneNavRow(homeRow, homeLink, variant);
-    insertAfter.insertAdjacentElement('afterend', row);
-    insertAfter = row;
+  // Already mounted under this Home row — just sync state.
+  const existing = parent.querySelector(`[${NAV_ATTR}="following"]`);
+  if (existing && homeRow.nextElementSibling?.hasAttribute?.(NAV_ATTR)) {
+    patchFeedEntryHrefs();
+    refreshNavState();
+    ensureMountObserver();
+    return;
   }
 
-  patchFeedEntryHrefs();
-  refreshNavState();
+  applyingDom = true;
+  try {
+    removeButtons(false);
+    let insertAfter: Element = homeRow;
+    for (const variant of EXTRA_VARIANTS) {
+      const row = cloneNavRow(homeRow, homeLink, variant);
+      insertAfter.insertAdjacentElement('afterend', row);
+      insertAfter = row;
+    }
+    patchFeedEntryHrefs();
+    refreshNavState();
+  } finally {
+    applyingDom = false;
+  }
   ensureMountObserver();
 }
 
