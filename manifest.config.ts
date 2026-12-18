@@ -17,12 +17,6 @@ export default defineManifest({
   content_scripts: [
     {
       matches: ['*://*.instagram.com/*'],
-      js: ['src/pageBridge.ts'],
-      run_at: 'document_start',
-      world: 'MAIN',
-    },
-    {
-      matches: ['*://*.instagram.com/*'],
       js: ['src/content.ts'],
       run_at: 'document_start',
     },
