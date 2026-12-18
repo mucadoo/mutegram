@@ -614,10 +614,79 @@ function markFloatingMessages(root: ParentNode): void {
   }
 }
 
+const BADGE_ARIA_SEL =
+  '[aria-label="Messages" i], [aria-label="Mensagens" i], [aria-label="Mensajes" i], [aria-label="Messaggi" i], [aria-label="Nachrichten" i], [aria-label="Notifications" i], [aria-label="Notificações" i], [aria-label="Notificaciones" i], [aria-label="Notifiche" i], [aria-label="Benachrichtigungen" i], [aria-label="Relationships" i], [aria-label="Direct" i], [aria-label="Messenger" i]';
+
+function rgbChannels(color: string): [number, number, number] | null {
+  const m = color.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (!m) return null;
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+
+/** Instagram activity badges use danger red (#FF3040 / #ED4956 family). */
+function isBadgeRed(color: string): boolean {
+  const rgb = rgbChannels(color);
+  if (!rgb) return false;
+  const [r, g, b] = rgb;
+  return r >= 180 && g <= 90 && b <= 110 && r > g + 60 && r > b + 40;
+}
+
+/**
+ * Plain red dots have no count text — just a tiny circular/pill overlay.
+ * Also matches numbered pills that sit on Messages / Notifications.
+ */
+function looksLikeUnreadBadge(el: HTMLElement): boolean {
+  if (el.matches('svg, img, path, canvas, input, textarea')) return false;
+  if (el.querySelector('svg, img, canvas, input')) return false;
+
+  const t = textOf(el);
+  const aria = (el.getAttribute('aria-label') || '').trim();
+  if (t.length > 4 && !/^\d{1,3}\+?$/.test(t)) return false;
+  if (aria && !/^\d{1,3}\+?$/.test(aria) && !/\bunread\b|\bn[aã]o\s*lida|\bsin\s*leer|\bnon\s*lett|\bnotif|\brelationship/i.test(aria)) {
+    return false;
+  }
+
+  const countLike =
+    /^\d{1,3}\+?$/.test(t) ||
+    /^\d{1,3}\+?$/.test(aria) ||
+    /\bunread\b|\bn[aã]o\s*lida|\bsin\s*leer|\bnon\s*lett|\bnotif/i.test(aria);
+
+  const rect = el.getBoundingClientRect();
+  // Badge pills stay tiny; skip anything that looks like a row/label.
+  if (rect.width < 4 || rect.height < 4 || rect.width > 36 || rect.height > 28) {
+    return false;
+  }
+
+  const style = getComputedStyle(el);
+  if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) {
+    return false;
+  }
+
+  const red =
+    isBadgeRed(style.backgroundColor) ||
+    isBadgeRed(style.borderColor) ||
+    isBadgeRed(style.outlineColor);
+
+  if (countLike) return true;
+  if (red) return true;
+
+  // Empty absolute/fixed overlay near the icon (classic red point badge)
+  if (!t && !aria && (style.position === 'absolute' || style.position === 'fixed')) {
+    const radius = style.borderRadius;
+    const round =
+      radius.includes('%') ||
+      parseFloat(radius) >= Math.min(rect.width, rect.height) / 2 - 0.5;
+    if (round && rect.width <= 16 && rect.height <= 16) return true;
+  }
+
+  return false;
+}
+
 function markUnreadBadges(root: ParentNode): void {
   if (!options.unreadBadges) return;
 
-  // Floating tooltip badges Instagram attaches near nav icons
+  // Floating tooltip badges Instagram attaches near nav icons (often
+  // aria-label="Relationships" for the Notifications heart).
   for (const tip of root.querySelectorAll('[role="tooltip"]')) {
     if (!(tip instanceof HTMLElement)) continue;
     const sample = `${tip.getAttribute('aria-label') || ''} ${textOf(tip)}`.trim();
@@ -625,46 +694,63 @@ function markUnreadBadges(root: ParentNode): void {
       markLoose(tip, 'data-mutegram-unread-badge');
       continue;
     }
-    if (
-      tip.querySelector(
-        '[aria-label="Messages" i], [aria-label="Mensagens" i], [aria-label="Notifications" i], [aria-label="Notificações" i], [aria-label="Relationships" i]',
-      )
-    ) {
+    if (tip.querySelector(BADGE_ARIA_SEL)) {
       markLoose(tip, 'data-mutegram-unread-badge');
     }
   }
 
-  // Count pills on Messages / Notifications nav rows (and floating Messages control)
+  // Count pills + plain red dots on Messages / Notifications hosts
   const hosts = root.querySelectorAll(
-    'a[href="/direct/inbox/"], a[href^="/direct/"], a[href*="/accounts/activity"], [aria-label="Notifications" i], [aria-label="Notificações" i], [aria-label="Messages" i], [aria-label="Mensagens" i], svg[aria-label="Notifications" i], svg[aria-label="Messages" i]',
+    [
+      'a[href="/direct/inbox/"]',
+      'a[href^="/direct/"]',
+      'a[href*="/accounts/activity"]',
+      '[aria-label="Notifications" i]',
+      '[aria-label="Notificações" i]',
+      '[aria-label="Notificaciones" i]',
+      '[aria-label="Notifiche" i]',
+      '[aria-label="Benachrichtigungen" i]',
+      '[aria-label="Messages" i]',
+      '[aria-label="Mensagens" i]',
+      '[aria-label="Mensajes" i]',
+      '[aria-label="Messaggi" i]',
+      '[aria-label="Nachrichten" i]',
+      'svg[aria-label="Notifications" i]',
+      'svg[aria-label="Notificações" i]',
+      'svg[aria-label="Messages" i]',
+      'svg[aria-label="Mensagens" i]',
+    ].join(', '),
   );
+
+  const seen = new Set<HTMLElement>();
 
   for (const host of hosts) {
     if (!(host instanceof Element)) continue;
     const row =
-      (host.closest('a, [role="link"], [role="button"], button, div') as HTMLElement | null) ||
+      (host.closest('a, [role="link"], [role="button"], button') as HTMLElement | null) ||
       (host instanceof HTMLElement ? host : null);
     if (!row) continue;
 
-    // Walk a few ancestors looking for a numeric / unread badge sibling or child
     let scope: HTMLElement | null = row;
-    for (let depth = 0; depth < 4 && scope; depth++) {
-      for (const el of scope.querySelectorAll('span, div, abbr')) {
+    for (let depth = 0; depth < 5 && scope; depth++) {
+      for (const el of scope.querySelectorAll('span, div, abbr, i')) {
         if (!(el instanceof HTMLElement)) continue;
-        if (el === row) continue;
-        const t = textOf(el);
-        const aria = (el.getAttribute('aria-label') || '').trim();
-        const looksLikeCount =
-          /^\d{1,3}\+?$/.test(t) ||
-          /^\d{1,3}\+?$/.test(aria) ||
-          /\bunread\b|\bn[aã]o\s*lida|\bnotif/i.test(aria);
-        if (!looksLikeCount) continue;
-        // Avoid hiding usernames / big text blocks
-        if (t.length > 4 && !/^\d/.test(t)) continue;
+        if (el === row || seen.has(el)) continue;
+        if (!looksLikeUnreadBadge(el)) continue;
+        seen.add(el);
         markLoose(el, 'data-mutegram-unread-badge');
       }
       scope = scope.parentElement;
       if (scope?.matches('nav, body, html, main, [role="navigation"]')) break;
+      // Don't climb into a parent that also holds other primary nav destinations
+      if (
+        scope &&
+        scope.querySelectorAll(
+          'a[href="/"], a[href="/direct/inbox/"], a[href="/explore/"], a[href="/reels/"], a[href="/reels"], svg[aria-label="Home" i], svg[aria-label="Notifications" i], svg[aria-label="Messages" i]',
+        ).length > 2
+      ) {
+        break;
+      }
     }
   }
 }

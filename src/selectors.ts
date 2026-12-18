@@ -39,7 +39,27 @@ export const HIDE_SELECTORS: Partial<Record<Feature, string[]>> = {
 };
 
 /** Extra CSS that is not a simple display:none on feature selectors. */
-export const VISUAL_RULES: Partial<Record<Feature, string>> = {};
+export const VISUAL_RULES: Partial<Record<Feature, string>> = {
+  // Instagram renders nav unread pills as portaled tooltips. The Notifications
+  // heart badge is labeled "Relationships"; Messages uses "Messages"/locale.
+  unreadBadges: `
+[role="tooltip"]:has([aria-label="Relationships" i]),
+[role="tooltip"]:has([aria-label="Messages" i]),
+[role="tooltip"]:has([aria-label="Mensagens" i]),
+[role="tooltip"]:has([aria-label="Mensajes" i]),
+[role="tooltip"]:has([aria-label="Messaggi" i]),
+[role="tooltip"]:has([aria-label="Nachrichten" i]),
+[role="tooltip"]:has([aria-label="Notifications" i]),
+[role="tooltip"]:has([aria-label="Notificações" i]),
+[role="tooltip"]:has([aria-label="Notificaciones" i]),
+[role="tooltip"]:has([aria-label="Notifiche" i]),
+[role="tooltip"]:has([aria-label="Benachrichtigungen" i]),
+[role="tooltip"]:has([aria-label="Direct" i]),
+[role="tooltip"]:has([aria-label="Messenger" i]) {
+  display: none !important;
+}
+`.trim(),
+};
 
 /** Always applied while story hides may empty the tray. */
 export const TRAY_COLLAPSE_CSS = `
