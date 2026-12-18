@@ -83,7 +83,7 @@ export type Settings = Record<Feature, boolean> & {
   uiLanguage: string;
   uiTheme: UiTheme;
   popupSize: PopupSize;
-  /** Which feed Home / the Instagram logo open by default. */
+  /** On first Home load with no ?variant=, redirect to this feed. */
   defaultFeed: FeedVariant;
 };
 

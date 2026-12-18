@@ -150,6 +150,6 @@
     "message": "Feed predefinito"
   },
   "defaultFeedDescription": {
-    "message": "Quale feed aprono Home e il logo Instagram: Home, Following (più recenti) o Preferiti"
+    "message": "Se apri Home senza variante di feed, reindirizza una volta a questo feed (Home, Following o Preferiti)"
   }
 }

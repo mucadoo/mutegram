@@ -150,6 +150,6 @@
     "message": "Feed predeterminado"
   },
   "defaultFeedDescription": {
-    "message": "Qué feed abren Inicio y el logo de Instagram: Inicio, Following (más recientes) o Favoritos"
+    "message": "Si abres Inicio sin variante de feed, redirige una vez a este feed (Inicio, Following o Favoritos)"
   }
 }

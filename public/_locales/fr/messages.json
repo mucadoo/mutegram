@@ -150,6 +150,6 @@
     "message": "Fil par défaut"
   },
   "defaultFeedDescription": {
-    "message": "Quel fil ouvrent Accueil et le logo Instagram : Accueil, Following (plus récents) ou Favoris"
+    "message": "Si vous ouvrez Accueil sans variante de fil, redirige une fois vers ce fil (Accueil, Following ou Favoris)"
   }
 }

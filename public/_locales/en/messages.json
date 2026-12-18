@@ -150,6 +150,6 @@
     "message": "Default feed"
   },
   "defaultFeedDescription": {
-    "message": "Which feed Home and the Instagram logo open: Home, Following (newest first), or Favorites"
+    "message": "If you open Home with no feed variant, redirect once to this feed (Home, Following, or Favorites)"
   }
 }

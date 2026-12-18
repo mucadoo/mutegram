@@ -3,9 +3,9 @@
  *   /?variant=following  — accounts you follow, newest first
  *   /?variant=favorites  — Favorites list, newest first
  *
- * MuteGram can set a default feed (popup) and optionally inject three sidebar
- * buttons (Home / Following / Favorites). Home + Instagram logo open the
- * preferred feed (session choice, else popup default).
+ * MuteGram can set a default feed (popup) used only on first Home load when
+ * the URL has no ?variant= — then optionally inject three sidebar buttons
+ * (Home / Following / Favorites). Instagram’s own Home + logo always open /.
  */
 
 import { FEED_VARIANTS, type FeedVariant } from './shared';
@@ -19,7 +19,8 @@ type FeedVariantOptions = {
   feedSwitch: boolean;
 };
 
-const SESSION_KEY = 'mutegram.feedVariant';
+/** Marks that the one-time default-feed redirect already ran this tab. */
+const APPLIED_KEY = 'mutegram.defaultFeedApplied';
 const ROOT_ID = 'mutegram-feed-switch';
 const STYLE_ID = 'mutegram-feed-switch-style';
 
@@ -41,32 +42,30 @@ function isHomePath(): boolean {
   return path === '/';
 }
 
+function hasExplicitVariant(): boolean {
+  return new URLSearchParams(location.search).has('variant');
+}
+
 function readUrlVariant(): FeedVariant {
   const raw = new URLSearchParams(location.search).get('variant');
   if (raw === 'following' || raw === 'favorites') return raw;
   return 'home';
 }
 
-function readSessionVariant(): FeedVariant | null {
+function hasAppliedDefault(): boolean {
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
-    if (raw === 'home' || raw === 'following' || raw === 'favorites') return raw;
+    return sessionStorage.getItem(APPLIED_KEY) === '1';
   } catch {
-    // ignore
-  }
-  return null;
-}
-
-function writeSessionVariant(variant: FeedVariant): void {
-  try {
-    sessionStorage.setItem(SESSION_KEY, variant);
-  } catch {
-    // ignore
+    return false;
   }
 }
 
-function preferredVariant(): FeedVariant {
-  return readSessionVariant() ?? options.defaultFeed;
+function markDefaultApplied(): void {
+  try {
+    sessionStorage.setItem(APPLIED_KEY, '1');
+  } catch {
+    // ignore
+  }
 }
 
 function urlForVariant(variant: FeedVariant): string {
@@ -76,7 +75,7 @@ function urlForVariant(variant: FeedVariant): string {
 
 function navigateToVariant(variant: FeedVariant, mode: 'replace' | 'assign'): void {
   if (navigating) return;
-  writeSessionVariant(variant);
+  markDefaultApplied();
 
   if (isHomePath() && readUrlVariant() === variant) {
     refreshButtons();
@@ -307,8 +306,7 @@ function iconSvg(variant: FeedVariant): string {
 }
 
 function activeVariant(): FeedVariant {
-  if (isHomePath()) return readUrlVariant();
-  return preferredVariant();
+  return isHomePath() ? readUrlVariant() : 'home';
 }
 
 function refreshButtons(): void {
@@ -351,12 +349,12 @@ function buildButtons(): HTMLElement {
   return root;
 }
 
+/** Instagram Home + logo always point at plain Home (`/`). */
 function patchFeedEntryHrefs(): void {
-  const next = urlForVariant(preferredVariant());
   for (const link of [findHomeLink(), findLogoLink()]) {
     if (!link) continue;
-    if (link.getAttribute('href') !== next) {
-      link.setAttribute('href', next);
+    if (link.getAttribute('href') !== '/') {
+      link.setAttribute('href', '/');
     }
   }
 }
@@ -447,7 +445,8 @@ function onDocumentClick(event: MouseEvent): void {
 
   event.preventDefault();
   event.stopPropagation();
-  navigateToVariant(preferredVariant(), 'assign');
+  // Native Home / logo always open the algorithmic Home feed.
+  navigateToVariant('home', 'assign');
 }
 
 function ensureClickInterceptor(): void {
@@ -470,16 +469,10 @@ function sync(): void {
 
   ensureClickInterceptor();
 
-  if (isHomePath()) {
-    const session = readSessionVariant();
-    const have = readUrlVariant();
-
-    if (session && session !== have) {
-      navigateToVariant(session, 'replace');
-      return;
-    }
-
-    if (!session && have !== options.defaultFeed) {
+  // One-time only: first Home load with no ?variant= → popup default.
+  if (isHomePath() && !hasExplicitVariant() && !hasAppliedDefault()) {
+    markDefaultApplied();
+    if (options.defaultFeed !== 'home') {
       navigateToVariant(options.defaultFeed, 'replace');
       return;
     }
