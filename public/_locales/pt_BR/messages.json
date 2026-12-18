@@ -150,6 +150,6 @@
     "message": "Feed padrão"
   },
   "defaultFeedDescription": {
-    "message": "Se você abrir o Início sem variante de feed, redireciona uma vez para este feed (Início, Following ou Favoritos)"
+    "message": "Se você abrir o Início sem ?variant=, redireciona uma vez para este feed (/?variant=home, following ou favorites)"
   }
 }

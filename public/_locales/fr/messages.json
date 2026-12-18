@@ -150,6 +150,6 @@
     "message": "Fil par défaut"
   },
   "defaultFeedDescription": {
-    "message": "Si vous ouvrez Accueil sans variante de fil, redirige une fois vers ce fil (Accueil, Following ou Favoris)"
+    "message": "Si vous ouvrez Accueil sans ?variant=, redirige une fois vers ce fil (/?variant=home, following ou favorites)"
   }
 }

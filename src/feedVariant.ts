@@ -1,11 +1,13 @@
 /**
- * Instagram web exposes chronological feeds via undocumented query variants:
+ * Instagram web exposes feed modes via undocumented query variants:
+ *   /?variant=home       — algorithmic Home (default)
  *   /?variant=following  — accounts you follow, newest first
  *   /?variant=favorites  — Favorites list, newest first
  *
  * MuteGram can set a default feed (popup) used only on first Home load when
  * the URL has no ?variant= — then optionally inject three sidebar buttons
- * (Home / Following / Favorites). Instagram’s own Home + logo always open /.
+ * (Home / Following / Favorites). Instagram’s own Home + logo open
+ * /?variant=home.
  */
 
 import { FEED_VARIANTS, type FeedVariant } from './shared';
@@ -48,7 +50,8 @@ function hasExplicitVariant(): boolean {
 
 function readUrlVariant(): FeedVariant {
   const raw = new URLSearchParams(location.search).get('variant');
-  if (raw === 'following' || raw === 'favorites') return raw;
+  if (raw === 'following' || raw === 'favorites' || raw === 'home') return raw;
+  // Bare `/` with no variant — treat as unspecified Home until redirected.
   return 'home';
 }
 
@@ -69,7 +72,6 @@ function markDefaultApplied(): void {
 }
 
 function urlForVariant(variant: FeedVariant): string {
-  if (variant === 'home') return '/';
   return `/?variant=${variant}`;
 }
 
@@ -101,7 +103,7 @@ function isHomeHref(href: string | null): boolean {
     const path = u.pathname.replace(/\/+$/, '') || '/';
     if (path !== '/') return false;
     const v = u.searchParams.get('variant');
-    return v === null || v === 'following' || v === 'favorites' || v === '';
+    return v === null || v === 'home' || v === 'following' || v === 'favorites' || v === '';
   } catch {
     return href === '/' || href.startsWith('/?');
   }
@@ -349,12 +351,13 @@ function buildButtons(): HTMLElement {
   return root;
 }
 
-/** Instagram Home + logo always point at plain Home (`/`). */
+/** Instagram Home + logo always point at algorithmic Home. */
 function patchFeedEntryHrefs(): void {
+  const next = urlForVariant('home');
   for (const link of [findHomeLink(), findLogoLink()]) {
     if (!link) continue;
-    if (link.getAttribute('href') !== '/') {
-      link.setAttribute('href', '/');
+    if (link.getAttribute('href') !== next) {
+      link.setAttribute('href', next);
     }
   }
 }
@@ -445,7 +448,7 @@ function onDocumentClick(event: MouseEvent): void {
 
   event.preventDefault();
   event.stopPropagation();
-  // Native Home / logo always open the algorithmic Home feed.
+  // Native Home / logo always open /?variant=home.
   navigateToVariant('home', 'assign');
 }
 
@@ -469,13 +472,12 @@ function sync(): void {
 
   ensureClickInterceptor();
 
-  // One-time only: first Home load with no ?variant= → popup default.
+  // One-time only: first Home load with no ?variant= → popup default
+  // (including /?variant=home when that is the default).
   if (isHomePath() && !hasExplicitVariant() && !hasAppliedDefault()) {
     markDefaultApplied();
-    if (options.defaultFeed !== 'home') {
-      navigateToVariant(options.defaultFeed, 'replace');
-      return;
-    }
+    navigateToVariant(options.defaultFeed, 'replace');
+    return;
   }
 
   patchFeedEntryHrefs();

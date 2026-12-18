@@ -150,6 +150,6 @@
     "message": "Default feed"
   },
   "defaultFeedDescription": {
-    "message": "If you open Home with no feed variant, redirect once to this feed (Home, Following, or Favorites)"
+    "message": "If you open Home with no ?variant=, redirect once to this feed (/?variant=home, following, or favorites)"
   }
 }

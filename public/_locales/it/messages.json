@@ -150,6 +150,6 @@
     "message": "Feed predefinito"
   },
   "defaultFeedDescription": {
-    "message": "Se apri Home senza variante di feed, reindirizza una volta a questo feed (Home, Following o Preferiti)"
+    "message": "Se apri Home senza ?variant=, reindirizza una volta a questo feed (/?variant=home, following o favorites)"
   }
 }

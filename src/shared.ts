@@ -83,7 +83,7 @@ export type Settings = Record<Feature, boolean> & {
   uiLanguage: string;
   uiTheme: UiTheme;
   popupSize: PopupSize;
-  /** On first Home load with no ?variant=, redirect to this feed. */
+  /** On first Home load with no ?variant=, redirect to this feed (?variant=home|following|favorites). */
   defaultFeed: FeedVariant;
 };
 
