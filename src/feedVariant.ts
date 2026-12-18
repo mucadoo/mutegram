@@ -3,7 +3,8 @@
  *   /?variant=following  — accounts you follow, newest first
  *   /?variant=favorites  — Favorites list, newest first
  *
- * MuteGram can default Home to Following and/or inject a feed-type switch.
+ * MuteGram can default Home to Following and/or inject a feed-type switch
+ * into the home feed column (above Stories), matching IG’s own tab chrome.
  */
 
 import { t } from './i18n';
@@ -28,6 +29,7 @@ let options: FeedVariantOptions = {
   feedSwitch: false,
 };
 let navigating = false;
+let mountObserver: MutationObserver | null = null;
 
 function isHomePath(): boolean {
   const path = location.pathname.replace(/\/+$/, '') || '/';
@@ -89,67 +91,81 @@ function ensureStyle(): void {
   style.id = STYLE_ID;
   style.textContent = `
 #${ROOT_ID} {
-  position: fixed;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 200;
   display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid #dbdbdb;
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0 16px;
+  box-sizing: border-box;
+  border-bottom: 1px solid #dbdbdb;
+  background: transparent;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 html.dark #${ROOT_ID},
 html[class*="dark"] #${ROOT_ID},
 body._aa4b #${ROOT_ID} {
-  background: rgba(0, 0, 0, 0.82);
-  border-color: #363636;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  border-bottom-color: #262626;
 }
 #${ROOT_ID} button {
   appearance: none;
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0 20px 0 0;
+  padding: 12px 0;
   border: none;
+  border-radius: 0;
   background: transparent;
-  color: #737373;
+  color: #8e8e8e;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
-  padding: 7px 12px;
-  border-radius: 8px;
+  letter-spacing: 0;
   cursor: pointer;
   white-space: nowrap;
 }
+#${ROOT_ID} button:last-child {
+  margin-right: 0;
+}
 #${ROOT_ID} button:hover {
   color: #262626;
-  background: rgba(0, 0, 0, 0.04);
+}
+#${ROOT_ID} button[aria-pressed="true"] {
+  color: #262626;
+}
+#${ROOT_ID} button[aria-pressed="true"]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: #262626;
 }
 html.dark #${ROOT_ID} button:hover,
 html[class*="dark"] #${ROOT_ID} button:hover,
-body._aa4b #${ROOT_ID} button:hover {
+body._aa4b #${ROOT_ID} button:hover,
+html.dark #${ROOT_ID} button[aria-pressed="true"],
+html[class*="dark"] #${ROOT_ID} button[aria-pressed="true"],
+body._aa4b #${ROOT_ID} button[aria-pressed="true"] {
   color: #f5f5f5;
-  background: rgba(255, 255, 255, 0.08);
 }
-#${ROOT_ID} button[aria-pressed="true"] {
-  color: #0095f6;
-  background: rgba(0, 149, 246, 0.12);
+html.dark #${ROOT_ID} button[aria-pressed="true"]::after,
+html[class*="dark"] #${ROOT_ID} button[aria-pressed="true"]::after,
+body._aa4b #${ROOT_ID} button[aria-pressed="true"]::after {
+  background: #f5f5f5;
 }
 @media (prefers-color-scheme: dark) {
   html:not([class*="light"]) #${ROOT_ID} {
-    background: rgba(0, 0, 0, 0.82);
-    border-color: #363636;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    border-bottom-color: #262626;
   }
-  html:not([class*="light"]) #${ROOT_ID} button:hover {
+  html:not([class*="light"]) #${ROOT_ID} button:hover,
+  html:not([class*="light"]) #${ROOT_ID} button[aria-pressed="true"] {
     color: #f5f5f5;
-    background: rgba(255, 255, 255, 0.08);
+  }
+  html:not([class*="light"]) #${ROOT_ID} button[aria-pressed="true"]::after {
+    background: #f5f5f5;
   }
 }
 `.trim();
@@ -158,12 +174,100 @@ body._aa4b #${ROOT_ID} button:hover {
 
 function removeSwitch(): void {
   document.getElementById(ROOT_ID)?.remove();
+  stopMountObserver();
+}
+
+function stopMountObserver(): void {
+  mountObserver?.disconnect();
+  mountObserver = null;
 }
 
 function labelFor(variant: FeedVariant): string {
   if (variant === 'following') return t('feedSwitchFollowing');
   if (variant === 'favorites') return t('feedSwitchFavorites');
   return t('feedSwitchHome');
+}
+
+/** Prefer the feed column that holds Stories; fall back to main. */
+function findFeedHost(): HTMLElement | null {
+  const tray =
+    document.querySelector('[data-pagelet="story_tray"]') ||
+    document.querySelector('[data-pagelet*="StoryTray" i]') ||
+    document.querySelector('[data-mutegram-story-tray]');
+
+  if (tray instanceof HTMLElement) {
+    let node: HTMLElement = tray;
+    for (let i = 0; i < 6; i++) {
+      const parent = node.parentElement;
+      if (!parent) break;
+      if (parent.matches('main, [role="main"], body, html')) break;
+      // Prefer a column-width parent (not the full page shell).
+      const width = parent.getBoundingClientRect().width;
+      if (width >= 400 && width <= 740) return parent;
+      node = parent;
+    }
+    return tray.parentElement;
+  }
+
+  const main = document.querySelector('main[role="main"]');
+  return main instanceof HTMLElement ? main : null;
+}
+
+function buildSwitch(): HTMLElement {
+  const root = document.createElement('div');
+  root.id = ROOT_ID;
+  root.setAttribute('role', 'tablist');
+  root.setAttribute('aria-label', t('feedSwitchTitle'));
+  root.title = t('feedSwitchTitle');
+
+  const active = readUrlVariant();
+  for (const variant of VARIANTS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('role', 'tab');
+    btn.textContent = labelFor(variant);
+    btn.setAttribute('aria-selected', variant === active ? 'true' : 'false');
+    btn.setAttribute('aria-pressed', variant === active ? 'true' : 'false');
+    btn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (variant === readUrlVariant()) return;
+      navigateToVariant(variant, 'assign');
+    });
+    root.appendChild(btn);
+  }
+  return root;
+}
+
+function placeSwitch(root: HTMLElement, host: HTMLElement): void {
+  const tray =
+    host.querySelector('[data-pagelet="story_tray"]') ||
+    host.querySelector('[data-pagelet*="StoryTray" i]') ||
+    host.querySelector('[data-mutegram-story-tray]');
+
+  if (tray && tray.parentElement === host) {
+    host.insertBefore(root, tray);
+    return;
+  }
+  if (tray instanceof HTMLElement) {
+    tray.parentElement?.insertBefore(root, tray);
+    return;
+  }
+  host.insertBefore(root, host.firstChild);
+}
+
+function ensureMountObserver(): void {
+  if (mountObserver || !options.feedSwitch || !isHomePath()) return;
+  mountObserver = new MutationObserver(() => {
+    if (!options.feedSwitch || !isHomePath()) {
+      stopMountObserver();
+      return;
+    }
+    if (!document.getElementById(ROOT_ID)) {
+      mountSwitch();
+    }
+  });
+  mountObserver.observe(document.documentElement, { childList: true, subtree: true });
 }
 
 function mountSwitch(): void {
@@ -174,33 +278,27 @@ function mountSwitch(): void {
 
   ensureStyle();
 
+  const host = findFeedHost();
+  if (!host) {
+    ensureMountObserver();
+    return;
+  }
+
   let root = document.getElementById(ROOT_ID) as HTMLElement | null;
   if (!root) {
-    root = document.createElement('div');
-    root.id = ROOT_ID;
-    root.setAttribute('role', 'group');
-    root.title = t('feedSwitchTitle');
-    document.body.appendChild(root);
+    root = buildSwitch();
+    placeSwitch(root, host);
   } else {
-    root.title = t('feedSwitchTitle');
+    // Rebuild labels / pressed state; re-home if Instagram re-rendered the column.
+    const next = buildSwitch();
+    root.replaceWith(next);
+    root = next;
+    if (!host.contains(root)) {
+      placeSwitch(root, host);
+    }
   }
 
-  const active = readUrlVariant();
-  root.replaceChildren();
-
-  for (const variant of VARIANTS) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.textContent = labelFor(variant);
-    btn.setAttribute('aria-pressed', variant === active ? 'true' : 'false');
-    btn.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (variant === readUrlVariant()) return;
-      navigateToVariant(variant, 'assign');
-    });
-    root.appendChild(btn);
-  }
+  ensureMountObserver();
 }
 
 function sync(): void {
