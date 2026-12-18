@@ -132,7 +132,7 @@
     "message": "Botões de tipo de feed"
   },
   "feature_feedSwitch_description": {
-    "message": "Adiciona botões Início, Following e Favoritos na barra lateral abaixo de Início"
+    "message": "Adiciona Following e Favoritos ao lado de Início na barra lateral (Início abre /?variant=home)"
   },
   "feedSwitchHome": {
     "message": "Início"

@@ -132,7 +132,7 @@
     "message": "Feed type buttons"
   },
   "feature_feedSwitch_description": {
-    "message": "Add Home, Following, and Favorites buttons to the sidebar under Home"
+    "message": "Add Following and Favorites next to Home in the sidebar (Home opens /?variant=home)"
   },
   "feedSwitchHome": {
     "message": "Home"

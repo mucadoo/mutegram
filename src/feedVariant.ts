@@ -5,12 +5,12 @@
  *   /?variant=favorites  — Favorites list, newest first
  *
  * MuteGram can set a default feed (popup) used only on first Home load when
- * the URL has no ?variant= — then optionally inject three sidebar buttons
- * (Home / Following / Favorites). Instagram’s own Home + logo open
- * /?variant=home.
+ * the URL has no ?variant=. Optionally inject Following + Favorites sidebar
+ * rows (cloned from Instagram’s Home item). Native Home + logo open
+ * /?variant=home — no duplicate Home button.
  */
 
-import { FEED_VARIANTS, type FeedVariant } from './shared';
+import type { FeedVariant } from './shared';
 import { t } from './i18n';
 
 export type { FeedVariant };
@@ -23,12 +23,16 @@ type FeedVariantOptions = {
 
 /** Marks that the one-time default-feed redirect already ran this tab. */
 const APPLIED_KEY = 'mutegram.defaultFeedApplied';
-const ROOT_ID = 'mutegram-feed-switch';
-const STYLE_ID = 'mutegram-feed-switch-style';
+const NAV_ATTR = 'data-mutegram-feed-nav';
+
+/** Extra sidebar destinations — Home stays Instagram’s own control. */
+const EXTRA_VARIANTS: Array<'following' | 'favorites'> = ['following', 'favorites'];
 
 const HOME_ARIA_RE =
   /^(home|in[ií]cio|accueil|startseite|pagina\s*iniziale)$/i;
 const LOGO_ARIA_RE = /^(instagram)$/i;
+const HOME_LABEL_RE =
+  /^(home|in[ií]cio|accueil|startseite|pagina\s*iniziale)$/i;
 
 let options: FeedVariantOptions = {
   enabled: false,
@@ -51,7 +55,6 @@ function hasExplicitVariant(): boolean {
 function readUrlVariant(): FeedVariant {
   const raw = new URLSearchParams(location.search).get('variant');
   if (raw === 'following' || raw === 'favorites' || raw === 'home') return raw;
-  // Bare `/` with no variant — treat as unspecified Home until redirected.
   return 'home';
 }
 
@@ -79,9 +82,8 @@ function navigateToVariant(variant: FeedVariant, mode: 'replace' | 'assign'): vo
   if (navigating) return;
   markDefaultApplied();
 
-  // Bare `/` is not the same as /?variant=home — still navigate.
   if (isHomePath() && hasExplicitVariant() && readUrlVariant() === variant) {
-    refreshButtons();
+    refreshNavState();
     return;
   }
 
@@ -125,7 +127,7 @@ function findHomeLink(): HTMLAnchorElement | null {
   for (const el of candidates) {
     if (!(el instanceof HTMLAnchorElement)) continue;
     if (el.closest('article, main[role="main"]')) continue;
-    if (el.closest(`#${ROOT_ID}`)) continue;
+    if (el.closest(`[${NAV_ATTR}]`)) continue;
     if (!isHomeHref(el.getAttribute('href'))) continue;
 
     const aria = linkAria(el);
@@ -145,7 +147,7 @@ function findHomeLink(): HTMLAnchorElement | null {
   for (const svg of document.querySelectorAll('svg[aria-label]')) {
     const aria = svg.getAttribute('aria-label') || '';
     if (!HOME_ARIA_RE.test(aria.trim())) continue;
-    if (svg.closest('article, main[role="main"], #' + ROOT_ID)) continue;
+    if (svg.closest(`article, main[role="main"], [${NAV_ATTR}]`)) continue;
     const link = svg.closest('a[href]') as HTMLAnchorElement | null;
     if (link && isHomeHref(link.getAttribute('href'))) return link;
   }
@@ -158,7 +160,7 @@ function findLogoLink(): HTMLAnchorElement | null {
   for (const el of document.querySelectorAll('a[href]')) {
     if (!(el instanceof HTMLAnchorElement)) continue;
     if (el === home) continue;
-    if (el.closest('article, main[role="main"], #' + ROOT_ID)) continue;
+    if (el.closest(`article, main[role="main"], [${NAV_ATTR}]`)) continue;
     if (!isHomeHref(el.getAttribute('href'))) continue;
     if (LOGO_ARIA_RE.test(linkAria(el))) return el;
   }
@@ -166,7 +168,7 @@ function findLogoLink(): HTMLAnchorElement | null {
   for (const svg of document.querySelectorAll('svg[aria-label]')) {
     const aria = (svg.getAttribute('aria-label') || '').trim();
     if (!LOGO_ARIA_RE.test(aria)) continue;
-    if (svg.closest('article, main[role="main"], #' + ROOT_ID)) continue;
+    if (svg.closest(`article, main[role="main"], [${NAV_ATTR}]`)) continue;
     const link = svg.closest('a[href]') as HTMLAnchorElement | null;
     if (!link || link === home) continue;
     if (isHomeHref(link.getAttribute('href'))) return link;
@@ -177,7 +179,7 @@ function findLogoLink(): HTMLAnchorElement | null {
     if (nav) {
       for (const el of nav.querySelectorAll('a[href]')) {
         if (!(el instanceof HTMLAnchorElement)) continue;
-        if (el === home || el.closest(`#${ROOT_ID}`)) continue;
+        if (el === home || el.closest(`[${NAV_ATTR}]`)) continue;
         if (!isHomeHref(el.getAttribute('href'))) continue;
         if (HOME_ARIA_RE.test(linkAria(el))) continue;
         return el;
@@ -191,7 +193,7 @@ function findLogoLink(): HTMLAnchorElement | null {
 function isFeedEntryLink(link: HTMLAnchorElement): boolean {
   if (!isHomeHref(link.getAttribute('href'))) return false;
   if (link.closest('article, main[role="main"]')) return false;
-  if (link.closest(`#${ROOT_ID}`)) return false;
+  if (link.closest(`[${NAV_ATTR}]`)) return false;
 
   const aria = linkAria(link);
   if (HOME_ARIA_RE.test(aria) || LOGO_ARIA_RE.test(aria)) return true;
@@ -201,6 +203,7 @@ function isFeedEntryLink(link: HTMLAnchorElement): boolean {
   return link === home || link === logo;
 }
 
+/** Prefer the Home nav row (sibling of Search / Explore), not only the <a>. */
 function findHomeRow(link: HTMLAnchorElement): HTMLElement {
   let node: HTMLElement = link;
   for (let i = 0; i < 4; i++) {
@@ -216,143 +219,115 @@ function findHomeRow(link: HTMLAnchorElement): HTMLElement {
   return node;
 }
 
-function ensureStyle(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const style = document.createElement('style');
-  style.id = STYLE_ID;
-  style.textContent = `
-#${ROOT_ID} {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-}
-#${ROOT_ID} .mg-feed-btn {
-  appearance: none;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 12px 12px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.2;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-#${ROOT_ID} .mg-feed-btn:hover {
-  background: rgba(0, 0, 0, 0.05);
-}
-#${ROOT_ID} .mg-feed-btn[aria-current="page"] {
-  font-weight: 700;
-}
-#${ROOT_ID} .mg-feed-icon {
-  width: 24px;
-  height: 24px;
-  flex: 0 0 auto;
-  fill: currentColor;
-}
-#${ROOT_ID} .mg-feed-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-html.dark #${ROOT_ID} .mg-feed-btn:hover,
-html[class*="dark"] #${ROOT_ID} .mg-feed-btn:hover,
-body._aa4b #${ROOT_ID} .mg-feed-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-@media (prefers-color-scheme: dark) {
-  html:not([class*="light"]) #${ROOT_ID} .mg-feed-btn:hover {
-    background: rgba(255, 255, 255, 0.08);
-  }
-}
-/* Narrow / collapsed sidebar: icon-only */
-@media (max-width: 1263px) {
-  #${ROOT_ID} .mg-feed-btn {
-    justify-content: center;
-    padding: 12px;
-  }
-  #${ROOT_ID} .mg-feed-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-}
-`.trim();
-  (document.head ?? document.documentElement).appendChild(style);
-}
-
-function iconSvg(variant: FeedVariant): string {
-  if (variant === 'following') {
-    return '<svg class="mg-feed-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 12c4.4 0 8 2.2 8 5v1H4v-1c0-2.8 3.6-5 8-5z"/></svg>';
-  }
-  if (variant === 'favorites') {
-    return '<svg class="mg-feed-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 17.3-6.2 3.7 1.7-7L2 9.3l7.1-.6L12 2l2.9 6.7 7.1.6-5.5 4.7 1.7 7z"/></svg>';
-  }
-  return '<svg class="mg-feed-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.005 16.545a2.997 2.997 0 0 1 2.997-2.997A2.997 2.997 0 0 1 15 16.545V22h7V11.543L12 2 2 11.543V22h7.005Z"/></svg>';
-}
-
 function activeVariant(): FeedVariant {
   return isHomePath() ? readUrlVariant() : 'home';
 }
 
-function refreshButtons(): void {
-  const root = document.getElementById(ROOT_ID);
-  if (!root) return;
-  const active = activeVariant();
-  for (const btn of root.querySelectorAll<HTMLAnchorElement>('.mg-feed-btn')) {
-    const variant = btn.dataset.variant as FeedVariant;
-    const on = variant === active;
-    btn.setAttribute('aria-current', on ? 'page' : 'false');
-    btn.href = urlForVariant(variant);
+function iconPath(variant: 'following' | 'favorites'): string {
+  if (variant === 'favorites') {
+    return 'm12 17.3-6.2 3.7 1.7-7L2 9.3l7.1-.6L12 2l2.9 6.7 7.1.6-5.5 4.7 1.7 7z';
+  }
+  // Following — people
+  return 'M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 12c4.4 0 8 2.2 8 5v1H4v-1c0-2.8 3.6-5 8-5z';
+}
+
+function replaceLabelText(root: HTMLElement, text: string): void {
+  root.setAttribute('aria-label', text);
+  for (const el of root.querySelectorAll('[aria-label]')) {
+    const aria = (el.getAttribute('aria-label') || '').trim();
+    if (HOME_ARIA_RE.test(aria) || HOME_LABEL_RE.test(aria)) {
+      el.setAttribute('aria-label', text);
+    }
+  }
+
+  for (const el of root.querySelectorAll('span, div')) {
+    if (!(el instanceof HTMLElement)) continue;
+    if (el.children.length > 0) continue;
+    const value = (el.textContent || '').trim();
+    if (!value) continue;
+    if (HOME_LABEL_RE.test(value)) {
+      el.textContent = text;
+    }
   }
 }
 
-function buildButtons(): HTMLElement {
-  const root = document.createElement('div');
-  root.id = ROOT_ID;
-  root.setAttribute('role', 'navigation');
-  root.setAttribute('aria-label', t('feedSwitchTitle'));
+function replaceIcon(root: HTMLElement, variant: 'following' | 'favorites'): void {
+  const svg = root.querySelector('svg');
+  if (!svg) return;
+  svg.setAttribute('aria-label', labelFor(variant));
+  svg.setAttribute('viewBox', '0 0 24 24');
+  // Keep sizing classes Instagram applied; swap path only.
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', iconPath(variant));
+  path.setAttribute('fill', 'currentColor');
+  svg.appendChild(path);
+}
 
-  const active = activeVariant();
-  for (const variant of FEED_VARIANTS) {
-    const btn = document.createElement('a');
-    btn.className = 'mg-feed-btn';
-    btn.dataset.variant = variant;
-    btn.href = urlForVariant(variant);
-    btn.setAttribute('aria-label', labelFor(variant));
-    btn.setAttribute('aria-current', variant === active ? 'page' : 'false');
-    btn.innerHTML = `${iconSvg(variant)}<span class="mg-feed-label"></span>`;
-    const label = btn.querySelector('.mg-feed-label');
-    if (label) label.textContent = labelFor(variant);
+function cloneNavRow(
+  homeRow: HTMLElement,
+  homeLink: HTMLAnchorElement,
+  variant: 'following' | 'favorites',
+): HTMLElement {
+  const row = homeRow.cloneNode(true) as HTMLElement;
+  row.setAttribute(NAV_ATTR, variant);
 
-    btn.addEventListener('click', (event) => {
+  const link =
+    (row.querySelector('a[href]') as HTMLAnchorElement | null) ||
+    (row instanceof HTMLAnchorElement ? row : null);
+
+  if (link) {
+    link.href = urlForVariant(variant);
+    link.removeAttribute('id');
+    replaceLabelText(link, labelFor(variant));
+    replaceIcon(link, variant);
+    link.setAttribute('aria-current', activeVariant() === variant ? 'page' : 'false');
+    link.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
       navigateToVariant(variant, 'assign');
     });
-    root.appendChild(btn);
+  } else {
+    // Fallback: whole row is clickable.
+    replaceLabelText(row, labelFor(variant));
+    row.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      navigateToVariant(variant, 'assign');
+    });
   }
-  return root;
+
+  // Avoid duplicating nested MuteGram nodes if Home was already patched oddly.
+  for (const nested of row.querySelectorAll(`[${NAV_ATTR}]`)) {
+    if (nested !== row) nested.remove();
+  }
+
+  void homeLink;
+  return row;
 }
 
-/** Instagram Home + logo always point at algorithmic Home. */
+function refreshNavState(): void {
+  const active = activeVariant();
+  const home = findHomeLink();
+  if (home) {
+    home.setAttribute('aria-current', active === 'home' ? 'page' : 'false');
+    home.setAttribute('href', urlForVariant('home'));
+  }
+
+  for (const row of document.querySelectorAll(`[${NAV_ATTR}]`)) {
+    if (!(row instanceof HTMLElement)) continue;
+    const variant = row.getAttribute(NAV_ATTR) as FeedVariant;
+    const link = row.matches('a[href]')
+      ? (row as HTMLAnchorElement)
+      : (row.querySelector('a[href]') as HTMLAnchorElement | null);
+    if (link) {
+      link.href = urlForVariant(variant);
+      link.setAttribute('aria-current', variant === active ? 'page' : 'false');
+      replaceLabelText(link, labelFor(variant));
+    }
+  }
+}
+
 function patchFeedEntryHrefs(): void {
   const next = urlForVariant('home');
   for (const link of [findHomeLink(), findLogoLink()]) {
@@ -363,19 +338,11 @@ function patchFeedEntryHrefs(): void {
   }
 }
 
-function placeButtons(root: HTMLElement, homeLink: HTMLAnchorElement): void {
-  const row = findHomeRow(homeLink);
-  const parent = row.parentElement;
-  if (parent) {
-    parent.insertBefore(root, row.nextSibling);
-    return;
+function removeButtons(disconnectObserver = true): void {
+  for (const el of document.querySelectorAll(`[${NAV_ATTR}]`)) {
+    el.remove();
   }
-  homeLink.parentElement?.appendChild(root);
-}
-
-function removeButtons(): void {
-  document.getElementById(ROOT_ID)?.remove();
-  stopMountObserver();
+  if (disconnectObserver) stopMountObserver();
 }
 
 function stopMountObserver(): void {
@@ -391,8 +358,10 @@ function ensureMountObserver(): void {
       return;
     }
     patchFeedEntryHrefs();
-    if (!document.getElementById(ROOT_ID) && findHomeLink()) {
+    if (!document.querySelector(`[${NAV_ATTR}]`) && findHomeLink()) {
       mountButtons();
+    } else {
+      refreshNavState();
     }
   });
   mountObserver.observe(document.documentElement, { childList: true, subtree: true });
@@ -404,35 +373,30 @@ function mountButtons(): void {
     return;
   }
 
-  ensureStyle();
-
-  const link = findHomeLink();
-  if (!link) {
+  const homeLink = findHomeLink();
+  if (!homeLink) {
     ensureMountObserver();
     return;
   }
 
-  let root = document.getElementById(ROOT_ID) as HTMLElement | null;
-  const row = findHomeRow(link);
-  if (!root) {
-    root = buildButtons();
-    placeButtons(root, link);
-  } else if (!row.parentElement?.contains(root)) {
-    root.remove();
-    root = buildButtons();
-    placeButtons(root, link);
-  } else {
-    // Refresh labels for locale changes and active state.
-    for (const btn of root.querySelectorAll<HTMLAnchorElement>('.mg-feed-btn')) {
-      const variant = btn.dataset.variant as FeedVariant;
-      const label = btn.querySelector('.mg-feed-label');
-      if (label) label.textContent = labelFor(variant);
-      btn.setAttribute('aria-label', labelFor(variant));
-    }
-    refreshButtons();
+  const homeRow = findHomeRow(homeLink);
+  const parent = homeRow.parentElement;
+  if (!parent) {
+    ensureMountObserver();
+    return;
+  }
+
+  // Replace stale copies, keep observer alive while remounting.
+  removeButtons(false);
+  let insertAfter: Element = homeRow;
+  for (const variant of EXTRA_VARIANTS) {
+    const row = cloneNavRow(homeRow, homeLink, variant);
+    insertAfter.insertAdjacentElement('afterend', row);
+    insertAfter = row;
   }
 
   patchFeedEntryHrefs();
+  refreshNavState();
   ensureMountObserver();
 }
 
@@ -441,15 +405,13 @@ function onDocumentClick(event: MouseEvent): void {
   if (!(target instanceof Element)) return;
   if (!options.enabled) return;
 
-  // Our three buttons handle themselves.
-  if (target.closest(`#${ROOT_ID}`)) return;
+  if (target.closest(`[${NAV_ATTR}]`)) return;
 
   const link = target.closest('a[href]') as HTMLAnchorElement | null;
   if (!link || !isFeedEntryLink(link)) return;
 
   event.preventDefault();
   event.stopPropagation();
-  // Native Home / logo always open /?variant=home.
   navigateToVariant('home', 'assign');
 }
 
@@ -473,8 +435,6 @@ function sync(): void {
 
   ensureClickInterceptor();
 
-  // One-time only: first Home load with no ?variant= → popup default
-  // (including /?variant=home when that is the default).
   if (isHomePath() && !hasExplicitVariant() && !hasAppliedDefault()) {
     markDefaultApplied();
     navigateToVariant(options.defaultFeed, 'replace');

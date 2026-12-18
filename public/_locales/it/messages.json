@@ -132,7 +132,7 @@
     "message": "Pulsanti tipo di feed"
   },
   "feature_feedSwitch_description": {
-    "message": "Aggiunge i pulsanti Home, Following e Preferiti nella barra laterale sotto Home"
+    "message": "Aggiunge Following e Preferiti accanto a Home nella barra laterale (Home apre /?variant=home)"
   },
   "feedSwitchHome": {
     "message": "Home"

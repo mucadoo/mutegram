@@ -132,7 +132,7 @@
     "message": "Boutons de type de fil"
   },
   "feature_feedSwitch_description": {
-    "message": "Ajoute les boutons Accueil, Following et Favoris dans la barre latérale sous Accueil"
+    "message": "Ajoute Following et Favoris à côté d’Accueil dans la barre latérale (Accueil ouvre /?variant=home)"
   },
   "feedSwitchHome": {
     "message": "Accueil"

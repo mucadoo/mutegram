@@ -60,7 +60,7 @@ export const FEATURES = {
   feedSwitch: {
     label: 'Feed type buttons',
     description:
-      'Add Home, Following, and Favorites buttons to the sidebar under Home',
+      'Add Following and Favorites next to Home in the sidebar (Home opens /?variant=home)',
     category: 'feed',
   },
 } as const satisfies Record<string, FeatureMeta>;
