@@ -138,7 +138,7 @@
     "message": "Selector de tipo de feed"
   },
   "feature_feedSwitch_description": {
-    "message": "Muestra un selector Inicio / Following / Favoritos en el feed para cambiar el tipo en cualquier momento"
+    "message": "Añade un menú Inicio / Following / Favoritos junto al ítem Inicio; Inicio y el logo de Instagram abren el feed seleccionado"
   },
   "feedSwitchHome": {
     "message": "Inicio"

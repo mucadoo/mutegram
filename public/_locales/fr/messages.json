@@ -138,7 +138,7 @@
     "message": "Sélecteur de type de fil"
   },
   "feature_feedSwitch_description": {
-    "message": "Affiche un sélecteur Accueil / Following / Favoris sur le fil pour changer de type à tout moment"
+    "message": "Ajoute un menu Accueil / Following / Favoris à côté de l’élément Accueil ; Accueil et le logo Instagram ouvrent le fil sélectionné"
   },
   "feedSwitchHome": {
     "message": "Accueil"
