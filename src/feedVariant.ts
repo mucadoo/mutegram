@@ -79,7 +79,8 @@ function navigateToVariant(variant: FeedVariant, mode: 'replace' | 'assign'): vo
   if (navigating) return;
   markDefaultApplied();
 
-  if (isHomePath() && readUrlVariant() === variant) {
+  // Bare `/` is not the same as /?variant=home — still navigate.
+  if (isHomePath() && hasExplicitVariant() && readUrlVariant() === variant) {
     refreshButtons();
     return;
   }
