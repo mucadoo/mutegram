@@ -144,6 +144,25 @@ function renderTabs(): void {
   }
 }
 
+function isTruncated(el: HTMLElement): boolean {
+  return el.scrollWidth > el.clientWidth + 1;
+}
+
+/** Native tooltip only when label/description were ellipsized. */
+function syncRowTooltip(
+  row: HTMLElement,
+  labelEl: HTMLElement,
+  descEl: HTMLElement,
+  labelText: string,
+  descText: string,
+): void {
+  const parts: string[] = [];
+  if (isTruncated(labelEl)) parts.push(labelText);
+  if (isTruncated(descEl)) parts.push(descText);
+  if (parts.length > 0) row.title = parts.join('\n');
+  else row.removeAttribute('title');
+}
+
 function appendFeatureToggle(key: (typeof FEATURE_KEYS)[number]): void {
   const row = document.createElement('label');
   row.className = 'row';
@@ -151,13 +170,16 @@ function appendFeatureToggle(key: (typeof FEATURE_KEYS)[number]): void {
   const text = document.createElement('div');
   text.className = 'row-text';
 
+  const labelText = t(`feature_${key}_label`);
+  const descText = t(`feature_${key}_description`);
+
   const label = document.createElement('span');
   label.className = 'row-label';
-  label.textContent = t(`feature_${key}_label`);
+  label.textContent = labelText;
 
   const desc = document.createElement('span');
   desc.className = 'row-desc';
-  desc.textContent = t(`feature_${key}_description`);
+  desc.textContent = descText;
 
   text.append(label, desc);
 
@@ -178,6 +200,11 @@ function appendFeatureToggle(key: (typeof FEATURE_KEYS)[number]): void {
   sw.append(input, track);
   row.append(text, sw);
   listEl.append(row);
+
+  // Layout must settle before scrollWidth/clientWidth are meaningful.
+  requestAnimationFrame(() => {
+    syncRowTooltip(row, label, desc, labelText, descText);
+  });
 }
 
 function renderFeatures(): void {
