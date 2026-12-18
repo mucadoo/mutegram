@@ -71,6 +71,8 @@ function applySettings(settings: Settings): void {
   // Following / Favorites omit Stories — restore tray unless user hides all stories.
   configureStoriesRestore({
     enabled: settings.enabled && !settings.allStories,
+    hideSeen: settings.seenStories,
+    hideMuted: settings.mutedStories,
   });
 }
 
