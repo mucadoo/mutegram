@@ -129,10 +129,10 @@
     "message": "Masque les compteurs non lus sur Messages et Notifications, et retire le (N) du titre de l’onglet"
   },
   "feature_feedSwitch_label": {
-    "message": "Sélecteur de type de fil"
+    "message": "Boutons de type de fil"
   },
   "feature_feedSwitch_description": {
-    "message": "Ajoute un menu Accueil / Following / Favoris à côté de l’élément Accueil ; Accueil et le logo Instagram ouvrent le fil sélectionné"
+    "message": "Ajoute les boutons Accueil, Following et Favoris dans la barre latérale sous Accueil"
   },
   "feedSwitchHome": {
     "message": "Accueil"

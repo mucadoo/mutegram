@@ -129,10 +129,10 @@
     "message": "Oculta contadores de no leídos en Mensajes y Notificaciones, y quita el (N) del título de la pestaña"
   },
   "feature_feedSwitch_label": {
-    "message": "Selector de tipo de feed"
+    "message": "Botones de tipo de feed"
   },
   "feature_feedSwitch_description": {
-    "message": "Añade un menú Inicio / Following / Favoritos junto al ítem Inicio; Inicio y el logo de Instagram abren el feed seleccionado"
+    "message": "Añade botones Inicio, Following y Favoritos en la barra lateral bajo Inicio"
   },
   "feedSwitchHome": {
     "message": "Inicio"

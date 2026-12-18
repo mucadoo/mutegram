@@ -129,10 +129,10 @@
     "message": "Nasconde i contatori non letti su Messaggi e Notifiche e rimuove il (N) dal titolo della scheda"
   },
   "feature_feedSwitch_label": {
-    "message": "Selettore tipo di feed"
+    "message": "Pulsanti tipo di feed"
   },
   "feature_feedSwitch_description": {
-    "message": "Aggiunge un menu Home / Following / Preferiti accanto alla voce Home; Home e il logo Instagram aprono il feed selezionato"
+    "message": "Aggiunge i pulsanti Home, Following e Preferiti nella barra laterale sotto Home"
   },
   "feedSwitchHome": {
     "message": "Home"

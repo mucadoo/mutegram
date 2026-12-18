@@ -3,9 +3,9 @@
  *   /?variant=following  — accounts you follow, newest first
  *   /?variant=favorites  — Favorites list, newest first
  *
- * MuteGram can default Home to Following and/or attach a feed-type dropdown
- * beside the sidebar Home item. Home and the Instagram logo both open the
- * chosen feed variant.
+ * MuteGram can set a default feed (popup) and optionally inject three sidebar
+ * buttons (Home / Following / Favorites). Home + Instagram logo open the
+ * preferred feed (session choice, else popup default).
  */
 
 import { FEED_VARIANTS, type FeedVariant } from './shared';
@@ -35,7 +35,6 @@ let options: FeedVariantOptions = {
 let navigating = false;
 let mountObserver: MutationObserver | null = null;
 let clickBound = false;
-let menuOpen = false;
 
 function isHomePath(): boolean {
   const path = location.pathname.replace(/\/+$/, '') || '/';
@@ -78,9 +77,11 @@ function urlForVariant(variant: FeedVariant): string {
 function navigateToVariant(variant: FeedVariant, mode: 'replace' | 'assign'): void {
   if (navigating) return;
   writeSessionVariant(variant);
-  closeMenu();
 
-  if (isHomePath() && readUrlVariant() === variant) return;
+  if (isHomePath() && readUrlVariant() === variant) {
+    refreshButtons();
+    return;
+  }
 
   navigating = true;
   const target = urlForVariant(variant);
@@ -100,7 +101,6 @@ function isHomeHref(href: string | null): boolean {
     const u = new URL(href, location.origin);
     const path = u.pathname.replace(/\/+$/, '') || '/';
     if (path !== '/') return false;
-    // Allow plain home and our own variant URLs.
     const v = u.searchParams.get('variant');
     return v === null || v === 'following' || v === 'favorites' || v === '';
   } catch {
@@ -123,12 +123,12 @@ function findHomeLink(): HTMLAnchorElement | null {
   for (const el of candidates) {
     if (!(el instanceof HTMLAnchorElement)) continue;
     if (el.closest('article, main[role="main"]')) continue;
+    if (el.closest(`#${ROOT_ID}`)) continue;
     if (!isHomeHref(el.getAttribute('href'))) continue;
 
     const aria = linkAria(el);
     if (HOME_ARIA_RE.test(aria)) return el;
 
-    // Collapsed / unlabeled: first exact "/" in a nav-like region.
     if (
       (el.getAttribute('href') === '/' || el.getAttribute('href') === '/?') &&
       el.closest('nav, [role="navigation"], [class*="x1iyjqo2"]')
@@ -143,46 +143,41 @@ function findHomeLink(): HTMLAnchorElement | null {
   for (const svg of document.querySelectorAll('svg[aria-label]')) {
     const aria = svg.getAttribute('aria-label') || '';
     if (!HOME_ARIA_RE.test(aria.trim())) continue;
-    if (svg.closest('article, main[role="main"]')) continue;
+    if (svg.closest('article, main[role="main"], #' + ROOT_ID)) continue;
     const link = svg.closest('a[href]') as HTMLAnchorElement | null;
     if (link && isHomeHref(link.getAttribute('href'))) return link;
   }
   return null;
 }
 
-/** Top-of-sidebar Instagram wordmark / glyph that also links to Home. */
 function findLogoLink(): HTMLAnchorElement | null {
   const home = findHomeLink();
 
   for (const el of document.querySelectorAll('a[href]')) {
     if (!(el instanceof HTMLAnchorElement)) continue;
     if (el === home) continue;
-    if (el.closest('article, main[role="main"]')) continue;
+    if (el.closest('article, main[role="main"], #' + ROOT_ID)) continue;
     if (!isHomeHref(el.getAttribute('href'))) continue;
-
-    const aria = linkAria(el);
-    if (LOGO_ARIA_RE.test(aria)) return el;
+    if (LOGO_ARIA_RE.test(linkAria(el))) return el;
   }
 
   for (const svg of document.querySelectorAll('svg[aria-label]')) {
     const aria = (svg.getAttribute('aria-label') || '').trim();
     if (!LOGO_ARIA_RE.test(aria)) continue;
-    if (svg.closest('article, main[role="main"]')) continue;
+    if (svg.closest('article, main[role="main"], #' + ROOT_ID)) continue;
     const link = svg.closest('a[href]') as HTMLAnchorElement | null;
     if (!link || link === home) continue;
     if (isHomeHref(link.getAttribute('href'))) return link;
   }
 
-  // Fallback: another chrome "/" link above Home in the sidebar.
   if (home) {
     const nav = home.closest('nav, [role="navigation"]') || home.parentElement?.parentElement;
     if (nav) {
       for (const el of nav.querySelectorAll('a[href]')) {
         if (!(el instanceof HTMLAnchorElement)) continue;
-        if (el === home) continue;
+        if (el === home || el.closest(`#${ROOT_ID}`)) continue;
         if (!isHomeHref(el.getAttribute('href'))) continue;
         if (HOME_ARIA_RE.test(linkAria(el))) continue;
-        // Logo is usually the first home-bound link in the sidebar.
         return el;
       }
     }
@@ -194,7 +189,7 @@ function findLogoLink(): HTMLAnchorElement | null {
 function isFeedEntryLink(link: HTMLAnchorElement): boolean {
   if (!isHomeHref(link.getAttribute('href'))) return false;
   if (link.closest('article, main[role="main"]')) return false;
-  if (link.id === ROOT_ID || link.closest(`#${ROOT_ID}`)) return false;
+  if (link.closest(`#${ROOT_ID}`)) return false;
 
   const aria = linkAria(link);
   if (HOME_ARIA_RE.test(aria) || LOGO_ARIA_RE.test(aria)) return true;
@@ -210,7 +205,6 @@ function findHomeRow(link: HTMLAnchorElement): HTMLElement {
     const parent = node.parentElement;
     if (!parent) break;
     if (parent.matches('nav, [role="navigation"], body, html')) break;
-    // Stop before a parent that holds many primary destinations.
     const tabs = parent.querySelectorAll(
       'a[href="/direct/inbox/"], a[href^="/direct/"], a[href="/explore/"], a[href="/reels/"], a[href="/reels"]',
     ).length;
@@ -226,208 +220,134 @@ function ensureStyle(): void {
   style.id = STYLE_ID;
   style.textContent = `
 #${ROOT_ID} {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-  margin-left: 2px;
-  vertical-align: middle;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
-#${ROOT_ID} .mg-feed-chevron {
+#${ROOT_ID} .mg-feed-btn {
   appearance: none;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px 12px;
   border: none;
   border-radius: 8px;
   background: transparent;
   color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.2;
+  text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
-#${ROOT_ID} .mg-feed-chevron:hover {
+#${ROOT_ID} .mg-feed-btn:hover {
   background: rgba(0, 0, 0, 0.05);
 }
-html.dark #${ROOT_ID} .mg-feed-chevron:hover,
-html[class*="dark"] #${ROOT_ID} .mg-feed-chevron:hover,
-body._aa4b #${ROOT_ID} .mg-feed-chevron:hover {
-  background: rgba(255, 255, 255, 0.08);
+#${ROOT_ID} .mg-feed-btn[aria-current="page"] {
+  font-weight: 700;
 }
-#${ROOT_ID} .mg-feed-chevron svg {
-  width: 12px;
-  height: 12px;
-  fill: currentColor;
-  opacity: 0.7;
-}
-#${ROOT_ID} .mg-feed-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 400;
-  min-width: 168px;
-  padding: 8px 0;
-  margin: 0;
-  list-style: none;
-  background: #ffffff;
-  color: #262626;
-  border: 1px solid #dbdbdb;
-  border-radius: 12px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
-}
-html.dark #${ROOT_ID} .mg-feed-menu,
-html[class*="dark"] #${ROOT_ID} .mg-feed-menu,
-body._aa4b #${ROOT_ID} .mg-feed-menu {
-  background: #262626;
-  color: #f5f5f5;
-  border-color: #363636;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
-}
-#${ROOT_ID} .mg-feed-menu[hidden] {
-  display: none !important;
-}
-#${ROOT_ID} .mg-feed-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 14px;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 400;
-  text-align: left;
-  cursor: pointer;
-}
-#${ROOT_ID} .mg-feed-option:hover {
-  background: rgba(0, 0, 0, 0.04);
-}
-html.dark #${ROOT_ID} .mg-feed-option:hover,
-html[class*="dark"] #${ROOT_ID} .mg-feed-option:hover,
-body._aa4b #${ROOT_ID} .mg-feed-option:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-#${ROOT_ID} .mg-feed-option[aria-checked="true"] {
-  font-weight: 600;
-}
-#${ROOT_ID} .mg-feed-check {
-  width: 14px;
-  height: 14px;
+#${ROOT_ID} .mg-feed-icon {
+  width: 24px;
+  height: 24px;
   flex: 0 0 auto;
-  opacity: 0;
-  fill: #0095f6;
+  fill: currentColor;
 }
-#${ROOT_ID} .mg-feed-option[aria-checked="true"] .mg-feed-check {
-  opacity: 1;
+#${ROOT_ID} .mg-feed-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.dark #${ROOT_ID} .mg-feed-btn:hover,
+html[class*="dark"] #${ROOT_ID} .mg-feed-btn:hover,
+body._aa4b #${ROOT_ID} .mg-feed-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
 }
 @media (prefers-color-scheme: dark) {
-  html:not([class*="light"]) #${ROOT_ID} .mg-feed-chevron:hover {
+  html:not([class*="light"]) #${ROOT_ID} .mg-feed-btn:hover {
     background: rgba(255, 255, 255, 0.08);
   }
-  html:not([class*="light"]) #${ROOT_ID} .mg-feed-menu {
-    background: #262626;
-    color: #f5f5f5;
-    border-color: #363636;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+}
+/* Narrow / collapsed sidebar: icon-only */
+@media (max-width: 1263px) {
+  #${ROOT_ID} .mg-feed-btn {
+    justify-content: center;
+    padding: 12px;
   }
-  html:not([class*="light"]) #${ROOT_ID} .mg-feed-option:hover {
-    background: rgba(255, 255, 255, 0.08);
+  #${ROOT_ID} .mg-feed-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
   }
 }
 `.trim();
   (document.head ?? document.documentElement).appendChild(style);
 }
 
-function closeMenu(): void {
-  menuOpen = false;
-  const root = document.getElementById(ROOT_ID);
-  if (!root) return;
-  const menu = root.querySelector('.mg-feed-menu') as HTMLElement | null;
-  const chevron = root.querySelector('.mg-feed-chevron') as HTMLElement | null;
-  if (menu) menu.hidden = true;
-  chevron?.setAttribute('aria-expanded', 'false');
+function iconSvg(variant: FeedVariant): string {
+  if (variant === 'following') {
+    return '<svg class="mg-feed-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 12c4.4 0 8 2.2 8 5v1H4v-1c0-2.8 3.6-5 8-5z"/></svg>';
+  }
+  if (variant === 'favorites') {
+    return '<svg class="mg-feed-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 17.3-6.2 3.7 1.7-7L2 9.3l7.1-.6L12 2l2.9 6.7 7.1.6-5.5 4.7 1.7 7z"/></svg>';
+  }
+  return '<svg class="mg-feed-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.005 16.545a2.997 2.997 0 0 1 2.997-2.997A2.997 2.997 0 0 1 15 16.545V22h7V11.543L12 2 2 11.543V22h7.005Z"/></svg>';
 }
 
-function openMenu(): void {
-  const root = document.getElementById(ROOT_ID);
-  if (!root) return;
-  refreshMenuState(root);
-  const menu = root.querySelector('.mg-feed-menu') as HTMLElement | null;
-  const chevron = root.querySelector('.mg-feed-chevron') as HTMLElement | null;
-  if (menu) menu.hidden = false;
-  chevron?.setAttribute('aria-expanded', 'true');
-  menuOpen = true;
+function activeVariant(): FeedVariant {
+  if (isHomePath()) return readUrlVariant();
+  return preferredVariant();
 }
 
-function refreshMenuState(root: HTMLElement): void {
-  const active = preferredVariant();
-  for (const btn of root.querySelectorAll<HTMLButtonElement>('.mg-feed-option')) {
-    const v = btn.dataset.variant as FeedVariant;
-    btn.setAttribute('aria-checked', v === active ? 'true' : 'false');
+function refreshButtons(): void {
+  const root = document.getElementById(ROOT_ID);
+  if (!root) return;
+  const active = activeVariant();
+  for (const btn of root.querySelectorAll<HTMLAnchorElement>('.mg-feed-btn')) {
+    const variant = btn.dataset.variant as FeedVariant;
+    const on = variant === active;
+    btn.setAttribute('aria-current', on ? 'page' : 'false');
+    btn.href = urlForVariant(variant);
   }
 }
 
-function buildDropdown(): HTMLElement {
-  const root = document.createElement('span');
+function buildButtons(): HTMLElement {
+  const root = document.createElement('div');
   root.id = ROOT_ID;
+  root.setAttribute('role', 'navigation');
+  root.setAttribute('aria-label', t('feedSwitchTitle'));
 
-  const chevron = document.createElement('button');
-  chevron.type = 'button';
-  chevron.className = 'mg-feed-chevron';
-  chevron.setAttribute('aria-label', t('feedSwitchTitle'));
-  chevron.setAttribute('aria-haspopup', 'listbox');
-  chevron.setAttribute('aria-expanded', 'false');
-  chevron.title = t('feedSwitchTitle');
-  chevron.innerHTML =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16.5 4.5 9l1.4-1.4 6.1 6.1 6.1-6.1L19.5 9 12 16.5z"/></svg>';
-  chevron.addEventListener('click', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (menuOpen) closeMenu();
-    else openMenu();
-  });
-
-  const menu = document.createElement('div');
-  menu.className = 'mg-feed-menu';
-  menu.setAttribute('role', 'listbox');
-  menu.setAttribute('aria-label', t('feedSwitchTitle'));
-  menu.hidden = true;
-
-  const active = preferredVariant();
+  const active = activeVariant();
   for (const variant of FEED_VARIANTS) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'mg-feed-option';
+    const btn = document.createElement('a');
+    btn.className = 'mg-feed-btn';
     btn.dataset.variant = variant;
-    btn.setAttribute('role', 'option');
-    btn.setAttribute('aria-checked', variant === active ? 'true' : 'false');
+    btn.href = urlForVariant(variant);
+    btn.setAttribute('aria-label', labelFor(variant));
+    btn.setAttribute('aria-current', variant === active ? 'page' : 'false');
+    btn.innerHTML = `${iconSvg(variant)}<span class="mg-feed-label"></span>`;
+    const label = btn.querySelector('.mg-feed-label');
+    if (label) label.textContent = labelFor(variant);
 
-    const label = document.createElement('span');
-    label.textContent = labelFor(variant);
-
-    const check = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    check.setAttribute('class', 'mg-feed-check');
-    check.setAttribute('viewBox', '0 0 24 24');
-    check.setAttribute('aria-hidden', 'true');
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M9.5 16.5 4.8 11.8l1.4-1.4 3.3 3.3 8.3-8.3 1.4 1.4z');
-    check.appendChild(path);
-
-    btn.append(label, check);
     btn.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
       navigateToVariant(variant, 'assign');
     });
-    menu.appendChild(btn);
+    root.appendChild(btn);
   }
-
-  root.append(chevron, menu);
   return root;
 }
 
@@ -441,29 +361,19 @@ function patchFeedEntryHrefs(): void {
   }
 }
 
-function placeDropdown(root: HTMLElement, link: HTMLAnchorElement): void {
-  const row = findHomeRow(link);
-  // Prefer sitting immediately after the Home link inside its row.
-  if (link.nextSibling) {
-    link.parentElement?.insertBefore(root, link.nextSibling);
-  } else if (link.parentElement) {
-    link.parentElement.appendChild(root);
-  } else {
-    row.appendChild(root);
+function placeButtons(root: HTMLElement, homeLink: HTMLAnchorElement): void {
+  const row = findHomeRow(homeLink);
+  const parent = row.parentElement;
+  if (parent) {
+    parent.insertBefore(root, row.nextSibling);
+    return;
   }
-
-  // If the row is a flex column (expanded sidebar), nudge the chevron
-  // onto the Home row visually by keeping it inline with the link.
-  const parent = root.parentElement;
-  if (parent && getComputedStyle(parent).display.includes('flex')) {
-    // already fine
-  }
+  homeLink.parentElement?.appendChild(root);
 }
 
-function removeDropdown(): void {
+function removeButtons(): void {
   document.getElementById(ROOT_ID)?.remove();
   stopMountObserver();
-  closeMenu();
 }
 
 function stopMountObserver(): void {
@@ -479,17 +389,16 @@ function ensureMountObserver(): void {
       return;
     }
     patchFeedEntryHrefs();
-    const link = findHomeLink();
-    if (!document.getElementById(ROOT_ID) && link) {
-      mountDropdown();
+    if (!document.getElementById(ROOT_ID) && findHomeLink()) {
+      mountButtons();
     }
   });
   mountObserver.observe(document.documentElement, { childList: true, subtree: true });
 }
 
-function mountDropdown(): void {
+function mountButtons(): void {
   if (!document.body) {
-    document.addEventListener('DOMContentLoaded', () => mountDropdown(), { once: true });
+    document.addEventListener('DOMContentLoaded', () => mountButtons(), { once: true });
     return;
   }
 
@@ -502,15 +411,23 @@ function mountDropdown(): void {
   }
 
   let root = document.getElementById(ROOT_ID) as HTMLElement | null;
+  const row = findHomeRow(link);
   if (!root) {
-    root = buildDropdown();
-    placeDropdown(root, link);
-  } else if (!link.parentElement?.contains(root) && !findHomeRow(link).contains(root)) {
+    root = buildButtons();
+    placeButtons(root, link);
+  } else if (!row.parentElement?.contains(root)) {
     root.remove();
-    root = buildDropdown();
-    placeDropdown(root, link);
+    root = buildButtons();
+    placeButtons(root, link);
   } else {
-    refreshMenuState(root);
+    // Refresh labels for locale changes and active state.
+    for (const btn of root.querySelectorAll<HTMLAnchorElement>('.mg-feed-btn')) {
+      const variant = btn.dataset.variant as FeedVariant;
+      const label = btn.querySelector('.mg-feed-label');
+      if (label) label.textContent = labelFor(variant);
+      btn.setAttribute('aria-label', labelFor(variant));
+    }
+    refreshButtons();
   }
 
   patchFeedEntryHrefs();
@@ -520,14 +437,9 @@ function mountDropdown(): void {
 function onDocumentClick(event: MouseEvent): void {
   const target = event.target;
   if (!(target instanceof Element)) return;
-
-  if (menuOpen && !target.closest(`#${ROOT_ID}`)) {
-    closeMenu();
-  }
-
   if (!options.enabled) return;
 
-  // Clicks inside our dropdown are handled by option buttons.
+  // Our three buttons handle themselves.
   if (target.closest(`#${ROOT_ID}`)) return;
 
   const link = target.closest('a[href]') as HTMLAnchorElement | null;
@@ -545,8 +457,7 @@ function ensureClickInterceptor(): void {
 }
 
 function teardown(): void {
-  removeDropdown();
-  // Keep click interceptor lightweight; it no-ops when options are off.
+  removeButtons();
 }
 
 function sync(): void {
@@ -576,8 +487,8 @@ function sync(): void {
 
   patchFeedEntryHrefs();
 
-  if (options.feedSwitch) mountDropdown();
-  else removeDropdown();
+  if (options.feedSwitch) mountButtons();
+  else removeButtons();
 }
 
 export function configureFeedVariant(next: FeedVariantOptions): void {
