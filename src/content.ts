@@ -3,6 +3,7 @@ import { HIDE_SELECTORS, TRAY_COLLAPSE_CSS, VISUAL_RULES } from './selectors';
 import { configureFeedMarkers } from './feedMarkers';
 import { configureTitleBadge } from './titleBadge';
 import { configureFeedVariant } from './feedVariant';
+import { configureStoriesRestore } from './storiesRestore';
 
 const STYLE_ID = 'mutegram-style';
 
@@ -66,6 +67,10 @@ function applySettings(settings: Settings): void {
     enabled: settings.enabled,
     defaultFeed: settings.defaultFeed,
     feedSwitch: settings.feedSwitch,
+  });
+  // Following / Favorites omit Stories — restore tray unless user hides all stories.
+  configureStoriesRestore({
+    enabled: settings.enabled && !settings.allStories,
   });
 }
 

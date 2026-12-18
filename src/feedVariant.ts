@@ -473,6 +473,11 @@ function sync(): void {
 
   ensureClickInterceptor();
 
+  // Stories-restore embed iframe must stay on ?variant=home.
+  if (new URLSearchParams(location.search).get('mutegram_embed') === 'stories') {
+    return;
+  }
+
   // One-time only: first Home load with no ?variant= → popup default
   // (including /?variant=home when that is the default).
   if (isHomePath() && !hasExplicitVariant() && !hasAppliedDefault()) {
