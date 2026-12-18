@@ -1,7 +1,7 @@
 /**
  * Instagram’s Following / Favorites variants omit the Stories tray.
- * Rebuild a tray from /api/v1/feed/reels_tray/ (page-context fetch) and
- * place it above the chronological feed — no iframe.
+ * Rebuild a tray from /api/v1/feed/reels_tray/ via the MAIN-world pageBridge
+ * and place it above the chronological feed.
  */
 
 type RestoreOptions = {
@@ -21,14 +21,14 @@ type TrayUser = {
 
 const HOST_ID = 'mutegram-stories-restore';
 const STYLE_ID = 'mutegram-stories-restore-style';
-const APP_ID = '936619743392459';
-const ASBD_ID = '359341';
 
 let options: RestoreOptions = { enabled: false, hideSeen: false, hideMuted: false };
 let hostObserver: MutationObserver | null = null;
 let refreshTimer = 0;
+let retryTimer = 0;
 let fetching = false;
 let lastFetchAt = 0;
+let failCount = 0;
 
 function isTopWindow(): boolean {
   try {
@@ -53,11 +53,6 @@ function needsStoriesRestore(): boolean {
   return variant === 'following' || variant === 'favorites';
 }
 
-function cookie(name: string): string {
-  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
-  return match ? decodeURIComponent(match[1]) : '';
-}
-
 function ensureStyle(): void {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
@@ -65,12 +60,14 @@ function ensureStyle(): void {
   style.textContent = `
 #${HOST_ID} {
   box-sizing: border-box;
+  position: relative;
+  z-index: 5;
   width: 100%;
   max-width: 630px;
   margin: 0 auto;
   padding: 8px 0 12px;
   border-bottom: 1px solid #dbdbdb;
-  background: transparent;
+  background: var(--ig-primary-background, transparent);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 html.dark #${HOST_ID},
@@ -155,7 +152,7 @@ html[class*="dark"] #${HOST_ID} .mg-story-name,
 body._aa4b #${HOST_ID} .mg-story-name {
   color: #f5f5f5;
 }
-#${HOST_ID} .mg-stories-empty {
+#${HOST_ID} .mg-stories-status {
   padding: 12px 16px;
   color: #8e8e8e;
   font-size: 13px;
@@ -178,16 +175,20 @@ body._aa4b #${HOST_ID} .mg-story-name {
   (document.head ?? document.documentElement).appendChild(style);
 }
 
-function findFeedColumn(): HTMLElement | null {
+function findMountParent(): HTMLElement | null {
   const main = document.querySelector('main[role="main"]') || document.querySelector('main');
-  return main instanceof HTMLElement ? main : null;
+  if (main instanceof HTMLElement) return main;
+
+  const firstArticle = document.querySelector('article');
+  if (firstArticle?.parentElement instanceof HTMLElement) {
+    return firstArticle.parentElement;
+  }
+  return document.body;
 }
 
 function nativeTrayPresent(): boolean {
-  return Boolean(
-    document.querySelector('[data-pagelet="story_tray"]') ||
-      document.querySelector('[aria-label^="Story by"], [aria-label^="Your story" i]'),
-  );
+  // Only treat Instagram’s real home tray as present — avoid false positives.
+  return Boolean(document.querySelector('[data-pagelet="story_tray"]'));
 }
 
 function parseTray(payload: unknown): TrayUser[] {
@@ -231,7 +232,7 @@ function parseTray(payload: unknown): TrayUser[] {
   return out;
 }
 
-/** Run fetch in the page world so Instagram session cookies are sent. */
+/** Ask the MAIN-world pageBridge to fetch reels_tray with page cookies. */
 function fetchReelsTray(): Promise<unknown> {
   const requestId = `mg-tray-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -256,54 +257,44 @@ function fetchReelsTray(): Promise<unknown> {
     const timer = window.setTimeout(() => {
       window.removeEventListener('message', onMessage);
       reject(new Error('reels_tray timeout'));
-    }, 12000);
+    }, 15000);
 
-    const csrf = cookie('csrftoken');
-    const script = document.createElement('script');
-    script.textContent = `(() => {
-      const id = ${JSON.stringify(requestId)};
-      const csrf = ${JSON.stringify(csrf)};
-      const headers = {
-        Accept: '*/*',
-        'X-IG-App-ID': ${JSON.stringify(APP_ID)},
-        'X-ASBD-ID': ${JSON.stringify(ASBD_ID)},
-        'X-IG-WWW-Claim': '0',
-      };
-      if (csrf) headers['X-CSRFToken'] = csrf;
-      fetch('/api/v1/feed/reels_tray/?reason=cold_start_fetch', {
-        credentials: 'include',
-        headers,
-      })
-        .then(async (res) => {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.json();
-        })
-        .then((payload) => {
-          window.postMessage({ type: 'mutegram-reels-tray', id, ok: true, payload }, '*');
-        })
-        .catch((err) => {
-          window.postMessage({
-            type: 'mutegram-reels-tray',
-            id,
-            ok: false,
-            error: String(err && err.message ? err.message : err),
-          }, '*');
-        });
-    })();`;
-    (document.documentElement || document.head).appendChild(script);
-    script.remove();
+    window.postMessage({ type: 'mutegram-fetch-reels-tray', id: requestId }, '*');
   });
 }
 
-function renderTray(users: TrayUser[]): void {
+function ensureHost(): HTMLElement {
   ensureStyle();
-
   let host = document.getElementById(HOST_ID) as HTMLElement | null;
   if (!host) {
     host = document.createElement('div');
     host.id = HOST_ID;
     host.setAttribute('data-mutegram-stories-restore', '1');
   }
+
+  const parent = findMountParent();
+  if (parent) {
+    const firstArticle = parent.querySelector('article');
+    if (firstArticle && firstArticle.parentElement === parent) {
+      parent.insertBefore(host, firstArticle);
+    } else if (host.parentElement !== parent) {
+      parent.insertBefore(host, parent.firstChild);
+    }
+  }
+  return host;
+}
+
+function renderStatus(text: string): void {
+  const host = ensureHost();
+  host.replaceChildren();
+  const status = document.createElement('div');
+  status.className = 'mg-stories-status';
+  status.textContent = text;
+  host.appendChild(status);
+}
+
+function renderTray(users: TrayUser[]): void {
+  const host = ensureHost();
 
   const filtered = users.filter((u) => {
     if (options.hideSeen && u.seen && !u.isOwn) return false;
@@ -315,51 +306,44 @@ function renderTray(users: TrayUser[]): void {
 
   if (filtered.length === 0) {
     const empty = document.createElement('div');
-    empty.className = 'mg-stories-empty';
+    empty.className = 'mg-stories-status';
     empty.textContent = 'No stories right now';
     host.appendChild(empty);
-  } else {
-    const row = document.createElement('div');
-    row.className = 'mg-stories-row';
-    row.setAttribute('role', 'list');
-
-    for (const user of filtered) {
-      const btn = document.createElement('a');
-      btn.className = `mg-story${user.seen ? ' is-seen' : ''}`;
-      btn.href = `/stories/${encodeURIComponent(user.username)}/`;
-      btn.setAttribute('role', 'listitem');
-      btn.title = user.fullName || user.username;
-
-      const ring = document.createElement('div');
-      ring.className = 'mg-story-ring';
-      const inner = document.createElement('div');
-      inner.className = 'mg-story-ring-inner';
-      const img = document.createElement('img');
-      img.alt = '';
-      img.decoding = 'async';
-      img.loading = 'lazy';
-      if (user.pic) img.src = user.pic;
-      inner.appendChild(img);
-      ring.appendChild(inner);
-
-      const name = document.createElement('span');
-      name.className = 'mg-story-name';
-      name.textContent = user.username;
-
-      btn.append(ring, name);
-      row.appendChild(btn);
-    }
-    host.appendChild(row);
+    return;
   }
 
-  const main = findFeedColumn();
-  if (main) {
-    if (host.parentElement !== main || host !== main.firstElementChild) {
-      main.insertBefore(host, main.firstChild);
-    }
-  } else if (!host.isConnected) {
-    document.body?.prepend(host);
+  const row = document.createElement('div');
+  row.className = 'mg-stories-row';
+  row.setAttribute('role', 'list');
+
+  for (const user of filtered) {
+    const btn = document.createElement('a');
+    btn.className = `mg-story${user.seen ? ' is-seen' : ''}`;
+    btn.href = `/stories/${encodeURIComponent(user.username)}/`;
+    btn.setAttribute('role', 'listitem');
+    btn.title = user.fullName || user.username;
+
+    const ring = document.createElement('div');
+    ring.className = 'mg-story-ring';
+    const inner = document.createElement('div');
+    inner.className = 'mg-story-ring-inner';
+    const img = document.createElement('img');
+    img.alt = '';
+    img.decoding = 'async';
+    img.loading = 'lazy';
+    img.referrerPolicy = 'no-referrer';
+    if (user.pic) img.src = user.pic;
+    inner.appendChild(img);
+    ring.appendChild(inner);
+
+    const name = document.createElement('span');
+    name.className = 'mg-story-name';
+    name.textContent = user.username;
+
+    btn.append(ring, name);
+    row.appendChild(btn);
   }
+  host.appendChild(row);
 }
 
 function removeRestore(): void {
@@ -367,6 +351,7 @@ function removeRestore(): void {
   hostObserver?.disconnect();
   hostObserver = null;
   window.clearTimeout(refreshTimer);
+  window.clearTimeout(retryTimer);
 }
 
 function ensureHostObserver(): void {
@@ -380,7 +365,7 @@ function ensureHostObserver(): void {
       removeRestore();
       return;
     }
-    if (!document.getElementById(HOST_ID)) scheduleRefresh(0);
+    if (!document.getElementById(HOST_ID)) scheduleRefresh(100);
   });
   hostObserver.observe(document.documentElement, { childList: true, subtree: true });
 }
@@ -395,23 +380,38 @@ async function refreshTray(force = false): Promise<void> {
     return;
   }
   if (fetching) return;
-  if (!force && Date.now() - lastFetchAt < 30_000 && document.getElementById(HOST_ID)) {
+  if (!force && Date.now() - lastFetchAt < 20_000 && document.getElementById(HOST_ID)?.querySelector('.mg-story')) {
     return;
   }
 
   fetching = true;
+  if (!document.getElementById(HOST_ID)?.querySelector('.mg-story')) {
+    renderStatus('Loading stories…');
+  }
+
   try {
     const payload = await fetchReelsTray();
     lastFetchAt = Date.now();
+    failCount = 0;
     if (!needsStoriesRestore() || nativeTrayPresent()) {
       removeRestore();
       return;
     }
-    renderTray(parseTray(payload));
+    const users = parseTray(payload);
+    renderTray(users);
     ensureHostObserver();
   } catch {
-    // Keep a quiet failure — variant feeds still work without the tray.
-    removeRestore();
+    failCount += 1;
+    // Retry a few times — bridge may not be ready yet at document_start.
+    if (failCount <= 5 && needsStoriesRestore()) {
+      renderStatus('Loading stories…');
+      window.clearTimeout(retryTimer);
+      retryTimer = window.setTimeout(() => {
+        void refreshTray(true);
+      }, 600 * failCount);
+    } else {
+      removeRestore();
+    }
   } finally {
     fetching = false;
   }
@@ -430,9 +430,10 @@ export function configureStoriesRestore(next: RestoreOptions): void {
     removeRestore();
     return;
   }
+  failCount = 0;
   if (!document.body) {
-    document.addEventListener('DOMContentLoaded', () => scheduleRefresh(0), { once: true });
+    document.addEventListener('DOMContentLoaded', () => scheduleRefresh(50), { once: true });
     return;
   }
-  scheduleRefresh(0);
+  scheduleRefresh(50);
 }
