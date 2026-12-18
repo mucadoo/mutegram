@@ -1,9 +1,12 @@
 import {
   DEFAULT_SETTINGS,
+  FEED_VARIANTS,
   FEATURE_KEYS,
   FEATURES,
+  isFeedVariant,
   loadSettings,
   type Category,
+  type FeedVariant,
   type PopupSize,
   type Settings,
   type UiTheme,
@@ -163,6 +166,12 @@ function syncRowTooltip(
   else row.removeAttribute('title');
 }
 
+function feedVariantLabel(variant: FeedVariant): string {
+  if (variant === 'following') return t('feedSwitchFollowing');
+  if (variant === 'favorites') return t('feedSwitchFavorites');
+  return t('feedSwitchHome');
+}
+
 function appendFeatureToggle(key: (typeof FEATURE_KEYS)[number]): void {
   const row = document.createElement('label');
   row.className = 'row';
@@ -207,6 +216,61 @@ function appendFeatureToggle(key: (typeof FEATURE_KEYS)[number]): void {
   });
 }
 
+function appendDefaultFeedRow(): void {
+  const row = document.createElement('div');
+  row.className = 'row row-select';
+
+  const text = document.createElement('div');
+  text.className = 'row-text';
+
+  const labelText = t('defaultFeedLabel');
+  const descText = t('defaultFeedDescription');
+
+  const label = document.createElement('span');
+  label.className = 'row-label';
+  label.textContent = labelText;
+
+  const desc = document.createElement('span');
+  desc.className = 'row-desc';
+  desc.textContent = descText;
+
+  text.append(label, desc);
+
+  const host = document.createElement('div');
+  host.className = 'row-select-host';
+
+  const select = createMgSelect({
+    value: isFeedVariant(currentSettings.defaultFeed) ? currentSettings.defaultFeed : 'home',
+    options: FEED_VARIANTS.map((variant) => ({
+      value: variant,
+      label: feedVariantLabel(variant),
+    })),
+    onChange: (next) => {
+      if (!isFeedVariant(next)) return;
+      currentSettings.defaultFeed = next;
+      void chrome.storage.sync.set({ defaultFeed: next });
+    },
+  });
+  host.append(select.root);
+
+  row.append(text, host);
+  listEl.append(row);
+
+  requestAnimationFrame(() => {
+    syncRowTooltip(row, label, desc, labelText, descText);
+  });
+}
+
+function matchesDefaultFeedRow(query: string): boolean {
+  if (activeCategory !== 'all' && activeCategory !== 'feed') return false;
+  if (!query) return true;
+  return (
+    t('defaultFeedLabel').toLowerCase().includes(query) ||
+    t('defaultFeedDescription').toLowerCase().includes(query) ||
+    FEED_VARIANTS.some((variant) => feedVariantLabel(variant).toLowerCase().includes(query))
+  );
+}
+
 function renderFeatures(): void {
   const query = searchQuery.trim().toLowerCase();
   const matching = FEATURE_KEYS.filter((key) => {
@@ -218,7 +282,9 @@ function renderFeatures(): void {
     return label.includes(query) || description.includes(query);
   });
 
-  if (matching.length === 0) {
+  const showDefaultFeed = matchesDefaultFeedRow(query);
+
+  if (matching.length === 0 && !showDefaultFeed) {
     const empty = document.createElement('div');
     empty.className = 'empty';
     empty.textContent = t('noMatchingOptions');
@@ -226,6 +292,7 @@ function renderFeatures(): void {
     return;
   }
 
+  if (showDefaultFeed) appendDefaultFeedRow();
   for (const key of matching) {
     appendFeatureToggle(key);
   }

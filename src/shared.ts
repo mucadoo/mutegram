@@ -57,12 +57,6 @@ export const FEATURES = {
     description: 'Remove the Also from Meta entry from the left sidebar',
     category: 'nav',
   },
-  followingFeedDefault: {
-    label: 'Default to Following feed',
-    description:
-      'Open Home as Following (newest posts first) instead of Instagram’s algorithmic feed',
-    category: 'feed',
-  },
   feedSwitch: {
     label: 'Feed type switch',
     description:
@@ -75,6 +69,13 @@ export type Feature = keyof typeof FEATURES;
 
 export type UiTheme = 'system' | 'light' | 'dark';
 export type PopupSize = 'compact' | 'comfortable' | 'roomy';
+export type FeedVariant = 'home' | 'following' | 'favorites';
+
+export const FEED_VARIANTS: FeedVariant[] = ['home', 'following', 'favorites'];
+
+export function isFeedVariant(value: string): value is FeedVariant {
+  return (FEED_VARIANTS as string[]).includes(value);
+}
 
 export type Settings = Record<Feature, boolean> & {
   enabled: boolean;
@@ -82,6 +83,8 @@ export type Settings = Record<Feature, boolean> & {
   uiLanguage: string;
   uiTheme: UiTheme;
   popupSize: PopupSize;
+  /** Which feed Home / the Instagram logo open by default. */
+  defaultFeed: FeedVariant;
 };
 
 export const FEATURE_KEYS = Object.keys(FEATURES) as Feature[];
@@ -91,6 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
   uiLanguage: '',
   uiTheme: 'system',
   popupSize: 'compact',
+  defaultFeed: 'home',
   reels: false,
   followSuggestions: false,
   allStories: false,
@@ -99,13 +103,21 @@ export const DEFAULT_SETTINGS: Settings = {
   floatingMessages: false,
   unreadBadges: false,
   alsoFromMeta: false,
-  followingFeedDefault: false,
   feedSwitch: false,
 };
 
 export async function loadSettings(): Promise<Settings> {
-  const stored = (await chrome.storage.sync.get(DEFAULT_SETTINGS)) as Partial<Settings>;
+  const stored = (await chrome.storage.sync.get({
+    ...DEFAULT_SETTINGS,
+    // Legacy boolean from earlier builds.
+    followingFeedDefault: false,
+  })) as Partial<Settings> & { followingFeedDefault?: boolean };
+
   const settings: Settings = { ...DEFAULT_SETTINGS, ...stored };
+  if (!isFeedVariant(settings.defaultFeed)) {
+    settings.defaultFeed =
+      stored.followingFeedDefault === true ? 'following' : DEFAULT_SETTINGS.defaultFeed;
+  }
   settings.uiLanguage = await ensureUiLanguage(settings.uiLanguage);
   return settings;
 }

@@ -128,12 +128,6 @@
   "feature_unreadBadges_description": {
     "message": "Hide unread count badges on Messages and Notifications, and strip the (N) count from the tab title"
   },
-  "feature_followingFeedDefault_label": {
-    "message": "Default to Following feed"
-  },
-  "feature_followingFeedDefault_description": {
-    "message": "Open Home as Following (newest posts first) instead of Instagram’s algorithmic feed"
-  },
   "feature_feedSwitch_label": {
     "message": "Feed type switch"
   },
@@ -151,5 +145,11 @@
   },
   "feedSwitchTitle": {
     "message": "Feed type"
+  },
+  "defaultFeedLabel": {
+    "message": "Default feed"
+  },
+  "defaultFeedDescription": {
+    "message": "Which feed Home and the Instagram logo open: Home, Following (newest first), or Favorites"
   }
 }

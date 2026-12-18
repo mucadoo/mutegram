@@ -8,13 +8,14 @@
  * chosen feed variant.
  */
 
+import { FEED_VARIANTS, type FeedVariant } from './shared';
 import { t } from './i18n';
 
-export type FeedVariant = 'home' | 'following' | 'favorites';
+export type { FeedVariant };
 
 type FeedVariantOptions = {
   enabled: boolean;
-  followingFeedDefault: boolean;
+  defaultFeed: FeedVariant;
   feedSwitch: boolean;
 };
 
@@ -22,15 +23,13 @@ const SESSION_KEY = 'mutegram.feedVariant';
 const ROOT_ID = 'mutegram-feed-switch';
 const STYLE_ID = 'mutegram-feed-switch-style';
 
-const VARIANTS: FeedVariant[] = ['home', 'following', 'favorites'];
-
 const HOME_ARIA_RE =
   /^(home|in[ií]cio|accueil|startseite|pagina\s*iniziale)$/i;
 const LOGO_ARIA_RE = /^(instagram)$/i;
 
 let options: FeedVariantOptions = {
   enabled: false,
-  followingFeedDefault: false,
+  defaultFeed: 'home',
   feedSwitch: false,
 };
 let navigating = false;
@@ -68,7 +67,7 @@ function writeSessionVariant(variant: FeedVariant): void {
 }
 
 function preferredVariant(): FeedVariant {
-  return readSessionVariant() ?? (options.followingFeedDefault ? 'following' : 'home');
+  return readSessionVariant() ?? options.defaultFeed;
 }
 
 function urlForVariant(variant: FeedVariant): string {
@@ -400,7 +399,7 @@ function buildDropdown(): HTMLElement {
   menu.hidden = true;
 
   const active = preferredVariant();
-  for (const variant of VARIANTS) {
+  for (const variant of FEED_VARIANTS) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'mg-feed-option';
@@ -527,7 +526,6 @@ function onDocumentClick(event: MouseEvent): void {
   }
 
   if (!options.enabled) return;
-  if (!options.feedSwitch && !options.followingFeedDefault) return;
 
   // Clicks inside our dropdown are handled by option buttons.
   if (target.closest(`#${ROOT_ID}`)) return;
@@ -554,7 +552,7 @@ function teardown(): void {
 function sync(): void {
   navigating = false;
 
-  if (!options.enabled || (!options.followingFeedDefault && !options.feedSwitch)) {
+  if (!options.enabled) {
     teardown();
     return;
   }
@@ -570,8 +568,8 @@ function sync(): void {
       return;
     }
 
-    if (!session && options.followingFeedDefault && have !== 'following') {
-      navigateToVariant('following', 'replace');
+    if (!session && have !== options.defaultFeed) {
+      navigateToVariant(options.defaultFeed, 'replace');
       return;
     }
   }

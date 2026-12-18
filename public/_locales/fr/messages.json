@@ -128,12 +128,6 @@
   "feature_unreadBadges_description": {
     "message": "Masque les compteurs non lus sur Messages et Notifications, et retire le (N) du titre de l’onglet"
   },
-  "feature_followingFeedDefault_label": {
-    "message": "Utiliser le fil Following par défaut"
-  },
-  "feature_followingFeedDefault_description": {
-    "message": "Ouvre l’accueil en Following (publications les plus récentes d’abord) au lieu du fil algorithmique d’Instagram"
-  },
   "feature_feedSwitch_label": {
     "message": "Sélecteur de type de fil"
   },
@@ -151,5 +145,11 @@
   },
   "feedSwitchTitle": {
     "message": "Type de fil"
+  },
+  "defaultFeedLabel": {
+    "message": "Fil par défaut"
+  },
+  "defaultFeedDescription": {
+    "message": "Quel fil ouvrent Accueil et le logo Instagram : Accueil, Following (plus récents) ou Favoris"
   }
 }

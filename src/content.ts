@@ -64,7 +64,7 @@ function applySettings(settings: Settings): void {
   });
   configureFeedVariant({
     enabled: settings.enabled,
-    followingFeedDefault: settings.followingFeedDefault,
+    defaultFeed: settings.defaultFeed,
     feedSwitch: settings.feedSwitch,
   });
 }

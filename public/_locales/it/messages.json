@@ -128,12 +128,6 @@
   "feature_unreadBadges_description": {
     "message": "Nasconde i contatori non letti su Messaggi e Notifiche e rimuove il (N) dal titolo della scheda"
   },
-  "feature_followingFeedDefault_label": {
-    "message": "Usa il feed Following come predefinito"
-  },
-  "feature_followingFeedDefault_description": {
-    "message": "Apre Home come Following (post più recenti prima) invece del feed algoritmico di Instagram"
-  },
   "feature_feedSwitch_label": {
     "message": "Selettore tipo di feed"
   },
@@ -151,5 +145,11 @@
   },
   "feedSwitchTitle": {
     "message": "Tipo di feed"
+  },
+  "defaultFeedLabel": {
+    "message": "Feed predefinito"
+  },
+  "defaultFeedDescription": {
+    "message": "Quale feed aprono Home e il logo Instagram: Home, Following (più recenti) o Preferiti"
   }
 }
