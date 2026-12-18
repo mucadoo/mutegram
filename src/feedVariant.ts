@@ -231,24 +231,155 @@ function iconPath(variant: 'following' | 'favorites'): string {
   return 'M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 12c4.4 0 8 2.2 8 5v1H4v-1c0-2.8 3.6-5 8-5z';
 }
 
+/** Prefer a real sidebar label node (Explore / Reels / Messages) as a template. */
+function findNavLabelTemplate(): HTMLElement | null {
+  const hrefs = [
+    '/explore/',
+    '/explore',
+    '/reels/',
+    '/reels',
+    '/direct/inbox/',
+    '/direct/inbox',
+  ];
+  for (const href of hrefs) {
+    const link =
+      document.querySelector(`a[href="${href}"]`) ||
+      document.querySelector(`a[href^="${href}"]`);
+    if (!(link instanceof HTMLElement)) continue;
+    for (const el of link.querySelectorAll('span')) {
+      if (!(el instanceof HTMLElement)) continue;
+      if (el.querySelector('svg, img, canvas')) continue;
+      const value = (el.textContent || '').trim();
+      if (value.length < 2 || value.length > 28) continue;
+      if (el.childElementCount === 0) return el;
+      if (el.childElementCount === 1) {
+        const inner = el.firstElementChild;
+        if (
+          inner instanceof HTMLElement &&
+          inner.childElementCount === 0 &&
+          !inner.querySelector?.('svg, img')
+        ) {
+          const innerText = (inner.textContent || '').trim();
+          if (innerText.length >= 2 && innerText.length <= 28) return inner;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function setElementLabelText(el: HTMLElement, text: string): void {
+  if (el.childElementCount === 0) {
+    el.textContent = text;
+    return;
+  }
+  // Replace direct text nodes; clear nested leaf text if needed.
+  let replaced = false;
+  for (const node of Array.from(el.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE && (node.textContent || '').trim()) {
+      node.textContent = text;
+      replaced = true;
+    }
+  }
+  if (!replaced) {
+    const leaf = el.querySelector('span, div');
+    if (leaf instanceof HTMLElement && leaf.childElementCount === 0) {
+      leaf.textContent = text;
+      return;
+    }
+    el.textContent = text;
+  }
+}
+
+function ensureVisibleLabel(root: HTMLElement, text: string): void {
+  // Unhide any label Instagram may keep clipped in narrow layouts.
+  for (const el of root.querySelectorAll('span, div')) {
+    if (!(el instanceof HTMLElement)) continue;
+    if (el.querySelector('svg, img, canvas')) continue;
+    const style = el.getAttribute('style') || '';
+    if (/clip\s*:|font-size:\s*0|width:\s*0|height:\s*0|display:\s*none/i.test(style)) {
+      el.style.clip = 'auto';
+      el.style.width = '';
+      el.style.height = '';
+      el.style.fontSize = '';
+      el.style.display = '';
+      el.style.overflow = '';
+      el.style.position = '';
+    }
+  }
+
+  const template = findNavLabelTemplate();
+  let existing: HTMLElement | null = null;
+
+  for (const el of root.querySelectorAll('span, div')) {
+    if (!(el instanceof HTMLElement)) continue;
+    if (el.querySelector('svg, img, canvas')) continue;
+    const value = (el.textContent || '').trim();
+    if (HOME_LABEL_RE.test(value) || value === text) {
+      existing = el.childElementCount === 0 ? el : (el.querySelector('span, div') as HTMLElement) || el;
+      break;
+    }
+  }
+
+  // Any short non-icon text leaf near the icon (cloned Home label in any locale).
+  if (!existing) {
+    for (const el of root.querySelectorAll('span')) {
+      if (!(el instanceof HTMLElement)) continue;
+      if (el.querySelector('svg, img, canvas')) continue;
+      if (el.childElementCount > 0) continue;
+      const value = (el.textContent || '').trim();
+      if (value.length >= 1 && value.length <= 28) {
+        existing = el;
+        break;
+      }
+    }
+  }
+
+  if (existing) {
+    if (template && existing !== template) {
+      // Match typography classes from a labeled sibling nav item.
+      existing.className = template.className;
+    }
+    setElementLabelText(existing, text);
+    existing.setAttribute('data-mutegram-feed-label', '1');
+    return;
+  }
+
+  const label = template
+    ? (template.cloneNode(true) as HTMLElement)
+    : document.createElement('span');
+  label.className = template?.className || label.className;
+  setElementLabelText(label, text);
+  label.setAttribute('data-mutegram-feed-label', '1');
+  if (!template) {
+    label.style.cssText =
+      'margin-left:12px;font-size:16px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+  }
+
+  const svg = root.querySelector('svg');
+  const iconBox = svg?.parentElement;
+  const row = iconBox?.parentElement;
+  if (row) {
+    row.appendChild(label);
+  } else {
+    root.appendChild(label);
+  }
+}
+
 function replaceLabelText(root: HTMLElement, text: string): void {
   root.setAttribute('aria-label', text);
   for (const el of root.querySelectorAll('[aria-label]')) {
     const aria = (el.getAttribute('aria-label') || '').trim();
-    if (HOME_ARIA_RE.test(aria) || HOME_LABEL_RE.test(aria)) {
-      el.setAttribute('aria-label', text);
+    if (HOME_ARIA_RE.test(aria) || HOME_LABEL_RE.test(aria) || el.closest('svg')) {
+      if (el instanceof SVGElement || el.tagName.toLowerCase() === 'svg') {
+        el.setAttribute('aria-label', text);
+      } else if (HOME_ARIA_RE.test(aria) || HOME_LABEL_RE.test(aria)) {
+        el.setAttribute('aria-label', text);
+      }
     }
   }
 
-  for (const el of root.querySelectorAll('span, div')) {
-    if (!(el instanceof HTMLElement)) continue;
-    if (el.children.length > 0) continue;
-    const value = (el.textContent || '').trim();
-    if (!value) continue;
-    if (HOME_LABEL_RE.test(value)) {
-      el.textContent = text;
-    }
-  }
+  ensureVisibleLabel(root, text);
 }
 
 function replaceIcon(root: HTMLElement, variant: 'following' | 'favorites'): void {
@@ -264,12 +395,31 @@ function replaceIcon(root: HTMLElement, variant: 'following' | 'favorites'): voi
   svg.appendChild(path);
 }
 
+/** Prefer cloning a nav row that already shows text (Explore/Reels/Messages). */
+function findLabeledTemplateRow(fallbackRow: HTMLElement): HTMLElement {
+  const hrefs = ['/explore/', '/explore', '/reels/', '/reels', '/direct/inbox/', '/direct/inbox'];
+  for (const href of hrefs) {
+    const link =
+      (document.querySelector(`a[href="${href}"]`) as HTMLAnchorElement | null) ||
+      (document.querySelector(`a[href^="${href}"]`) as HTMLAnchorElement | null);
+    if (!link || link.closest(`[${NAV_ATTR}]`)) continue;
+    const hasText = Array.from(link.querySelectorAll('span')).some((span) => {
+      const value = (span.textContent || '').trim();
+      return value.length >= 2 && value.length <= 28 && !span.querySelector('svg, img');
+    });
+    if (!hasText) continue;
+    return findHomeRow(link);
+  }
+  return fallbackRow;
+}
+
 function cloneNavRow(
   homeRow: HTMLElement,
   homeLink: HTMLAnchorElement,
   variant: 'following' | 'favorites',
 ): HTMLElement {
-  const row = homeRow.cloneNode(true) as HTMLElement;
+  const sourceRow = findLabeledTemplateRow(homeRow);
+  const row = sourceRow.cloneNode(true) as HTMLElement;
   row.setAttribute(NAV_ATTR, variant);
 
   const link =
@@ -279,6 +429,15 @@ function cloneNavRow(
   if (link) {
     link.href = urlForVariant(variant);
     link.removeAttribute('id');
+    // Clear source destination labels (Explore/Reels/…) then apply ours.
+    for (const el of link.querySelectorAll('span')) {
+      if (!(el instanceof HTMLElement) || el.querySelector('svg, img, canvas')) continue;
+      const value = (el.textContent || '').trim();
+      if (value.length >= 2 && value.length <= 28 && el.childElementCount === 0) {
+        el.textContent = labelFor(variant);
+        el.setAttribute('data-mutegram-feed-label', '1');
+      }
+    }
     replaceLabelText(link, labelFor(variant));
     replaceIcon(link, variant);
     link.setAttribute('aria-current', activeVariant() === variant ? 'page' : 'false');
@@ -288,7 +447,6 @@ function cloneNavRow(
       navigateToVariant(variant, 'assign');
     });
   } else {
-    // Fallback: whole row is clickable.
     replaceLabelText(row, labelFor(variant));
     row.addEventListener('click', (event) => {
       event.preventDefault();
@@ -297,7 +455,6 @@ function cloneNavRow(
     });
   }
 
-  // Avoid duplicating nested MuteGram nodes if Home was already patched oddly.
   for (const nested of row.querySelectorAll(`[${NAV_ATTR}]`)) {
     if (nested !== row) nested.remove();
   }
