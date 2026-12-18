@@ -127,5 +127,29 @@
   },
   "feature_unreadBadges_description": {
     "message": "Masque les compteurs non lus sur Messages et Notifications, et retire le (N) du titre de l’onglet"
+  },
+  "feature_followingFeedDefault_label": {
+    "message": "Utiliser le fil Following par défaut"
+  },
+  "feature_followingFeedDefault_description": {
+    "message": "Ouvre l’accueil en Following (publications les plus récentes d’abord) au lieu du fil algorithmique d’Instagram"
+  },
+  "feature_feedSwitch_label": {
+    "message": "Sélecteur de type de fil"
+  },
+  "feature_feedSwitch_description": {
+    "message": "Affiche un sélecteur Accueil / Following / Favoris sur le fil pour changer de type à tout moment"
+  },
+  "feedSwitchHome": {
+    "message": "Accueil"
+  },
+  "feedSwitchFollowing": {
+    "message": "Following"
+  },
+  "feedSwitchFavorites": {
+    "message": "Favoris"
+  },
+  "feedSwitchTitle": {
+    "message": "Type de fil"
   }
 }

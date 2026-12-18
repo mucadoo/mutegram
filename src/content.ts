@@ -2,6 +2,7 @@ import { loadSettings, type Feature, type Settings } from './shared';
 import { HIDE_SELECTORS, TRAY_COLLAPSE_CSS, VISUAL_RULES } from './selectors';
 import { configureFeedMarkers } from './feedMarkers';
 import { configureTitleBadge } from './titleBadge';
+import { configureFeedVariant } from './feedVariant';
 
 const STYLE_ID = 'mutegram-style';
 
@@ -60,6 +61,11 @@ function applySettings(settings: Settings): void {
   });
   configureTitleBadge({
     enabled: settings.enabled && settings.unreadBadges,
+  });
+  configureFeedVariant({
+    enabled: settings.enabled,
+    followingFeedDefault: settings.followingFeedDefault,
+    feedSwitch: settings.feedSwitch,
   });
 }
 

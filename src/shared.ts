@@ -57,6 +57,18 @@ export const FEATURES = {
     description: 'Remove the Also from Meta entry from the left sidebar',
     category: 'nav',
   },
+  followingFeedDefault: {
+    label: 'Default to Following feed',
+    description:
+      'Open Home as Following (newest posts first) instead of Instagram’s algorithmic feed',
+    category: 'feed',
+  },
+  feedSwitch: {
+    label: 'Feed type switch',
+    description:
+      'Show a Home / Following / Favorites switch on the home feed so you can change feed type anytime',
+    category: 'feed',
+  },
 } as const satisfies Record<string, FeatureMeta>;
 
 export type Feature = keyof typeof FEATURES;
@@ -87,6 +99,8 @@ export const DEFAULT_SETTINGS: Settings = {
   floatingMessages: false,
   unreadBadges: false,
   alsoFromMeta: false,
+  followingFeedDefault: false,
+  feedSwitch: false,
 };
 
 export async function loadSettings(): Promise<Settings> {

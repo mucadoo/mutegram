@@ -127,5 +127,29 @@
   },
   "feature_unreadBadges_description": {
     "message": "Hide unread count badges on Messages and Notifications, and strip the (N) count from the tab title"
+  },
+  "feature_followingFeedDefault_label": {
+    "message": "Default to Following feed"
+  },
+  "feature_followingFeedDefault_description": {
+    "message": "Open Home as Following (newest posts first) instead of Instagram’s algorithmic feed"
+  },
+  "feature_feedSwitch_label": {
+    "message": "Feed type switch"
+  },
+  "feature_feedSwitch_description": {
+    "message": "Show a Home / Following / Favorites switch on the home feed so you can change feed type anytime"
+  },
+  "feedSwitchHome": {
+    "message": "Home"
+  },
+  "feedSwitchFollowing": {
+    "message": "Following"
+  },
+  "feedSwitchFavorites": {
+    "message": "Favorites"
+  },
+  "feedSwitchTitle": {
+    "message": "Feed type"
   }
 }

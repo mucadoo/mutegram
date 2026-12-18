@@ -127,5 +127,29 @@
   },
   "feature_unreadBadges_description": {
     "message": "Oculta contadores de não lidas em Mensagens e Notificações, e remove o (N) do título da aba"
+  },
+  "feature_followingFeedDefault_label": {
+    "message": "Usar feed Following por padrão"
+  },
+  "feature_followingFeedDefault_description": {
+    "message": "Abre o Início como Following (posts mais recentes primeiro) em vez do feed algorítmico do Instagram"
+  },
+  "feature_feedSwitch_label": {
+    "message": "Seletor de tipo de feed"
+  },
+  "feature_feedSwitch_description": {
+    "message": "Mostra um seletor Início / Following / Favoritos no feed para trocar o tipo a qualquer momento"
+  },
+  "feedSwitchHome": {
+    "message": "Início"
+  },
+  "feedSwitchFollowing": {
+    "message": "Following"
+  },
+  "feedSwitchFavorites": {
+    "message": "Favoritos"
+  },
+  "feedSwitchTitle": {
+    "message": "Tipo de feed"
   }
 }
