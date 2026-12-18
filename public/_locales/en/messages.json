@@ -138,7 +138,7 @@
     "message": "Feed type switch"
   },
   "feature_feedSwitch_description": {
-    "message": "Show a Home / Following / Favorites switch on the home feed so you can change feed type anytime"
+    "message": "Add a Home / Following / Favorites dropdown beside the sidebar Home item; Home and the Instagram logo open the selected feed"
   },
   "feedSwitchHome": {
     "message": "Home"

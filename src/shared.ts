@@ -66,7 +66,7 @@ export const FEATURES = {
   feedSwitch: {
     label: 'Feed type switch',
     description:
-      'Show a Home / Following / Favorites switch on the home feed so you can change feed type anytime',
+      'Add a Home / Following / Favorites dropdown beside the sidebar Home item; Home and the Instagram logo open the selected feed',
     category: 'feed',
   },
 } as const satisfies Record<string, FeatureMeta>;
