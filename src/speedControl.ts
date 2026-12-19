@@ -94,7 +94,7 @@ function pickActiveVideo(): HTMLVideoElement | null {
       best = video;
     }
   }
-  return best ?? videos[0] ?? null;
+  return best;
 }
 
 function applyRate(video: HTMLVideoElement, speed: number): void {
@@ -371,45 +371,84 @@ function rectsOverlap(
   );
 }
 
+function visibleVideoRect(video: HTMLVideoElement): {
+  top: number;
+  left: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+} | null {
+  const rect = video.getBoundingClientRect();
+  const top = Math.max(rect.top, 0);
+  const left = Math.max(rect.left, 0);
+  const right = Math.min(rect.right, window.innerWidth);
+  const bottom = Math.min(rect.bottom, window.innerHeight);
+  const width = right - left;
+  const height = bottom - top;
+  if (width < MIN_VIDEO_PX || height < MIN_VIDEO_PX) return null;
+  return { top, left, right, bottom, width, height };
+}
+
+function hideOverlay(): void {
+  const bar = document.getElementById(BAR_ID);
+  if (bar) bar.style.display = 'none';
+}
+
 function positionOverlay(video: HTMLVideoElement): void {
   const bar = document.getElementById(BAR_ID);
   if (!bar) return;
-  const rect = video.getBoundingClientRect();
+  const vis = visibleVideoRect(video);
+  if (!vis) {
+    hideOverlay();
+    return;
+  }
+  bar.style.display = 'inline-flex';
+
   const barHeight = bar.offsetHeight || 32;
   const barWidth = bar.offsetWidth || 110;
-  // Sit on the bottom of the video so Reels/feed profile chrome at the top doesn't cover it.
-  let left = rect.left + 12;
-  let top = Math.min(window.innerHeight - barHeight - 8, rect.bottom - barHeight - 16);
+  // Anchor to the on-screen part of the video so the bar stays glued while scrolling.
+  let left = vis.left + 12;
+  let top = vis.bottom - barHeight - 16;
 
   const tagged = taggedControlFor(video);
   if (tagged) {
     const tagRect = tagged.getBoundingClientRect();
-    const proposed = {
-      top,
-      left,
-      right: left + barWidth,
-      bottom: top + barHeight,
-    };
-    if (rectsOverlap(proposed, tagRect)) {
-      // Prefer stacking above the tagged button; fall back to sitting just to its right.
-      const above = tagRect.top - barHeight - 8;
-      if (above >= rect.top + 8) {
-        top = above;
-        left = Math.max(rect.left + 12, tagRect.left);
-      } else {
-        left = Math.min(rect.right - barWidth - 12, tagRect.right + 8);
+    const tagVisible =
+      tagRect.bottom > vis.top &&
+      tagRect.top < vis.bottom &&
+      tagRect.right > vis.left &&
+      tagRect.left < vis.right;
+    if (tagVisible) {
+      const proposed = {
+        top,
+        left,
+        right: left + barWidth,
+        bottom: top + barHeight,
+      };
+      if (rectsOverlap(proposed, tagRect)) {
+        const above = tagRect.top - barHeight - 8;
+        if (above >= vis.top + 8) {
+          top = above;
+          left = Math.max(vis.left + 12, tagRect.left);
+        } else {
+          left = Math.min(vis.right - barWidth - 12, tagRect.right + 8);
+        }
       }
     }
   }
 
-  bar.style.top = `${Math.max(8, top)}px`;
-  bar.style.left = `${Math.max(8, left)}px`;
+  top = Math.min(Math.max(top, vis.top + 8), vis.bottom - barHeight - 8);
+  left = Math.min(Math.max(left, vis.left + 8), vis.right - barWidth - 8);
+
+  bar.style.top = `${top}px`;
+  bar.style.left = `${left}px`;
   bar.style.bottom = 'auto';
 
   const bezel = document.getElementById(BEZEL_ID);
   if (bezel) {
-    bezel.style.left = `${rect.left + rect.width / 2}px`;
-    bezel.style.top = `${rect.top + rect.height / 2}px`;
+    bezel.style.left = `${vis.left + vis.width / 2}px`;
+    bezel.style.top = `${vis.top + vis.height / 2}px`;
   }
 }
 
@@ -422,8 +461,9 @@ function mountOverlay(): void {
   ensureStyle();
   const video = pickActiveVideo();
   if (!video) {
-    document.getElementById(BAR_ID)?.remove();
+    hideOverlay();
     overlayHost = null;
+    trackedVideo = null;
     return;
   }
   // Portal onto <html> so clicks never land on Instagram's tap-to-pause layer.
@@ -460,6 +500,9 @@ function followOverlay(): void {
     trackedVideo = video;
     if (document.getElementById(BAR_ID)) positionOverlay(video);
     else mountOverlay();
+  } else {
+    hideOverlay();
+    trackedVideo = null;
   }
   followRaf = window.requestAnimationFrame(followOverlay);
 }
