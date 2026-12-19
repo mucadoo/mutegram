@@ -112,7 +112,8 @@ function ensureStyle(): void {
   style.textContent = `
 #${BAR_ID} {
   position: fixed;
-  top: 12px;
+  top: auto;
+  bottom: 16px;
   left: 12px;
   z-index: 2147483646;
   display: inline-flex;
@@ -301,8 +302,12 @@ function positionOverlay(video: HTMLVideoElement): void {
   const bar = document.getElementById(BAR_ID);
   if (!bar) return;
   const rect = video.getBoundingClientRect();
-  bar.style.top = `${Math.max(8, rect.top + 12)}px`;
+  const barHeight = bar.offsetHeight || 32;
+  // Sit on the bottom of the video so Reels/feed profile chrome at the top doesn't cover it.
+  const top = Math.min(window.innerHeight - barHeight - 8, rect.bottom - barHeight - 16);
+  bar.style.top = `${Math.max(8, top)}px`;
   bar.style.left = `${Math.max(8, rect.left + 12)}px`;
+  bar.style.bottom = 'auto';
 
   const bezel = document.getElementById(BEZEL_ID);
   if (bezel) {
