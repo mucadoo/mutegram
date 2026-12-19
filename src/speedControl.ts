@@ -29,6 +29,11 @@ let scanTimer: number | null = null;
 let lastUiActionAt = 0;
 let uiVideo: HTMLVideoElement | null = null;
 let uiVideoWasPaused = true;
+let followRaf: number | null = null;
+let trackedVideo: HTMLVideoElement | null = null;
+let cachedTagged: HTMLElement | null = null;
+let cachedTaggedVideo: HTMLVideoElement | null = null;
+let cachedTaggedAt = 0;
 const boundVideos = new WeakSet<HTMLVideoElement>();
 
 function clampSpeed(value: number): number {
@@ -376,7 +381,7 @@ function positionOverlay(video: HTMLVideoElement): void {
   let left = rect.left + 12;
   let top = Math.min(window.innerHeight - barHeight - 8, rect.bottom - barHeight - 16);
 
-  const tagged = findTaggedAccountsControl(video);
+  const tagged = taggedControlFor(video);
   if (tagged) {
     const tagRect = tagged.getBoundingClientRect();
     const proposed = {
@@ -427,8 +432,51 @@ function mountOverlay(): void {
   if (!bar) bar = createBar();
   if (bar.parentElement !== host) host.append(bar);
   overlayHost = host;
+  trackedVideo = video;
   positionOverlay(video);
   updateSpeedBar();
+}
+
+function taggedControlFor(video: HTMLVideoElement): HTMLElement | null {
+  const now = performance.now();
+  if (
+    cachedTaggedVideo === video &&
+    cachedTagged?.isConnected &&
+    now - cachedTaggedAt < 250
+  ) {
+    return cachedTagged;
+  }
+  cachedTaggedVideo = video;
+  cachedTagged = findTaggedAccountsControl(video);
+  cachedTaggedAt = now;
+  return cachedTagged;
+}
+
+function followOverlay(): void {
+  followRaf = null;
+  if (!active) return;
+  const video = pickActiveVideo();
+  if (video) {
+    trackedVideo = video;
+    if (document.getElementById(BAR_ID)) positionOverlay(video);
+    else mountOverlay();
+  }
+  followRaf = window.requestAnimationFrame(followOverlay);
+}
+
+function startFollowLoop(): void {
+  if (followRaf !== null) return;
+  followRaf = window.requestAnimationFrame(followOverlay);
+}
+
+function stopFollowLoop(): void {
+  if (followRaf !== null) {
+    window.cancelAnimationFrame(followRaf);
+    followRaf = null;
+  }
+  trackedVideo = null;
+  cachedTagged = null;
+  cachedTaggedVideo = null;
 }
 
 function showBezel(speed: number): void {
@@ -539,6 +587,7 @@ function startEngine(target: number): void {
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('resize', scheduleScan);
   window.addEventListener('scroll', scheduleScan, true);
+  startFollowLoop();
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) {
     window.addEventListener(type, swallowSpeedUiEvent, true);
   }
@@ -551,6 +600,7 @@ function stopEngine(): void {
   window.removeEventListener('keydown', onKeyDown, true);
   window.removeEventListener('resize', scheduleScan);
   window.removeEventListener('scroll', scheduleScan, true);
+  stopFollowLoop();
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) {
     window.removeEventListener(type, swallowSpeedUiEvent, true);
   }
