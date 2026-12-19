@@ -1,6 +1,6 @@
 import { ensureUiLanguage } from './i18n';
 
-export type Category = 'feed' | 'nav';
+export type Category = 'feed' | 'watch' | 'nav';
 
 export interface FeatureMeta {
   label: string;
@@ -10,6 +10,7 @@ export interface FeatureMeta {
 
 export const CATEGORIES: Record<Category, string> = {
   feed: 'Feed',
+  watch: 'Watch',
   nav: 'Nav',
 };
 
@@ -63,6 +64,12 @@ export const FEATURES = {
       'Add Following and Favorites next to Home in the sidebar (Home opens /?variant=home)',
     category: 'feed',
   },
+  speedControl: {
+    label: 'Video speed controls',
+    description:
+      'Add − / speed / + on Instagram videos and Reels, remember the last speed, and keep the readout in sync',
+    category: 'watch',
+  },
 } as const satisfies Record<string, FeatureMeta>;
 
 export type Feature = keyof typeof FEATURES;
@@ -85,6 +92,9 @@ export type Settings = Record<Feature, boolean> & {
   popupSize: PopupSize;
   /** On first Home load with no ?variant=, redirect to this feed (?variant=home|following|favorites). */
   defaultFeed: FeedVariant;
+  /** 0 = remember lastSpeed; otherwise a fixed default playback rate. */
+  defaultSpeed: number;
+  lastSpeed: number;
 };
 
 export const FEATURE_KEYS = Object.keys(FEATURES) as Feature[];
@@ -104,6 +114,9 @@ export const DEFAULT_SETTINGS: Settings = {
   unreadBadges: false,
   alsoFromMeta: false,
   feedSwitch: false,
+  speedControl: false,
+  defaultSpeed: 0,
+  lastSpeed: 1,
 };
 
 export async function loadSettings(): Promise<Settings> {
@@ -118,6 +131,10 @@ export async function loadSettings(): Promise<Settings> {
     settings.defaultFeed =
       stored.followingFeedDefault === true ? 'following' : DEFAULT_SETTINGS.defaultFeed;
   }
+  const defaultSpeed = Number(settings.defaultSpeed);
+  settings.defaultSpeed = Number.isFinite(defaultSpeed) ? defaultSpeed : 0;
+  const lastSpeed = Number(settings.lastSpeed);
+  settings.lastSpeed = Number.isFinite(lastSpeed) ? lastSpeed : 1;
   settings.uiLanguage = await ensureUiLanguage(settings.uiLanguage);
   return settings;
 }

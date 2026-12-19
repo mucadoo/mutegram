@@ -3,6 +3,7 @@ import { HIDE_SELECTORS, TRAY_COLLAPSE_CSS, VISUAL_RULES } from './selectors';
 import { configureFeedMarkers } from './feedMarkers';
 import { configureTitleBadge } from './titleBadge';
 import { configureFeedVariant } from './feedVariant';
+import { configureSpeedControl } from './speedControl';
 
 const STYLE_ID = 'mutegram-style';
 
@@ -66,6 +67,11 @@ function applySettings(settings: Settings): void {
     enabled: settings.enabled,
     defaultFeed: settings.defaultFeed,
     feedSwitch: settings.feedSwitch,
+  });
+  configureSpeedControl({
+    enabled: settings.enabled && settings.speedControl,
+    defaultSpeed: settings.defaultSpeed,
+    lastSpeed: settings.lastSpeed,
   });
 }
 

@@ -151,5 +151,38 @@
   },
   "defaultFeedDescription": {
     "message": "Si abres Inicio sin ?variant=, redirige una vez a este feed (/?variant=home, following o favorites)"
+  },
+  "categoryWatch": {
+    "message": "Ver"
+  },
+  "feature_speedControl_label": {
+    "message": "Control de velocidad"
+  },
+  "feature_speedControl_description": {
+    "message": "Añade − / velocidad / + en vídeos y Reels de Instagram y recuerda la última velocidad"
+  },
+  "defaultSpeed": {
+    "message": "Velocidad predeterminada"
+  },
+  "defaultSpeedDescription": {
+    "message": "Recordar la última velocidad o iniciar siempre los vídeos a una tasa fija"
+  },
+  "rememberLast": {
+    "message": "Recordar la última"
+  },
+  "normalSpeed": {
+    "message": "1x (Normal)"
+  },
+  "playbackSpeedAria": {
+    "message": "Velocidad de reproducción"
+  },
+  "speedDecreaseAria": {
+    "message": "Reducir velocidad"
+  },
+  "speedIncreaseAria": {
+    "message": "Aumentar velocidad"
+  },
+  "speedResetAria": {
+    "message": "Restablecer velocidad a 1x"
   }
 }

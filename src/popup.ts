@@ -70,6 +70,7 @@ function applyChromeAppearance(): void {
 function categoryLabel(id: 'all' | Category): string {
   if (id === 'all') return t('tabAll');
   if (id === 'nav') return t('categoryNav');
+  if (id === 'watch') return t('categoryWatch');
   return t('categoryFeed');
 }
 
@@ -132,7 +133,7 @@ function syncChrome(): void {
 
 function renderTabs(): void {
   tabsEl.innerHTML = '';
-  const tabs: Array<'all' | Category> = ['all', 'feed', 'nav'];
+  const tabs: Array<'all' | Category> = ['all', 'feed', 'watch', 'nav'];
 
   for (const id of tabs) {
     const btn = document.createElement('button');
@@ -261,6 +262,74 @@ function appendDefaultFeedRow(): void {
   });
 }
 
+function speedOptions() {
+  return [
+    { value: '0', label: t('rememberLast') },
+    { value: '0.5', label: '0.5x' },
+    { value: '0.75', label: '0.75x' },
+    { value: '1', label: t('normalSpeed') },
+    { value: '1.25', label: '1.25x' },
+    { value: '1.5', label: '1.5x' },
+    { value: '1.75', label: '1.75x' },
+    { value: '2', label: '2x' },
+    { value: '2.5', label: '2.5x' },
+    { value: '3', label: '3x' },
+    { value: '3.5', label: '3.5x' },
+    { value: '4', label: '4x' },
+  ];
+}
+
+function appendDefaultSpeedRow(): void {
+  const row = document.createElement('div');
+  row.className = 'row row-select';
+
+  const text = document.createElement('div');
+  text.className = 'row-text';
+
+  const labelText = t('defaultSpeed');
+  const descText = t('defaultSpeedDescription');
+
+  const label = document.createElement('span');
+  label.className = 'row-label';
+  label.textContent = labelText;
+
+  const desc = document.createElement('span');
+  desc.className = 'row-desc';
+  desc.textContent = descText;
+
+  text.append(label, desc);
+
+  const host = document.createElement('div');
+  host.className = 'row-select-host';
+
+  const select = createMgSelect({
+    value: String(currentSettings.defaultSpeed ?? 0),
+    options: speedOptions(),
+    onChange: (next) => {
+      currentSettings.defaultSpeed = Number(next);
+      void chrome.storage.sync.set({ defaultSpeed: currentSettings.defaultSpeed });
+    },
+  });
+  host.append(select.root);
+
+  row.append(text, host);
+  listEl.append(row);
+
+  requestAnimationFrame(() => {
+    syncRowTooltip(row, label, desc, labelText, descText);
+  });
+}
+
+function matchesDefaultSpeedRow(query: string): boolean {
+  if (activeCategory !== 'all' && activeCategory !== 'watch') return false;
+  if (!query) return true;
+  return (
+    t('defaultSpeed').toLowerCase().includes(query) ||
+    t('defaultSpeedDescription').toLowerCase().includes(query) ||
+    speedOptions().some((opt) => opt.label.toLowerCase().includes(query))
+  );
+}
+
 function matchesDefaultFeedRow(query: string): boolean {
   if (activeCategory !== 'all' && activeCategory !== 'feed') return false;
   if (!query) return true;
@@ -283,8 +352,9 @@ function renderFeatures(): void {
   });
 
   const showDefaultFeed = matchesDefaultFeedRow(query);
+  const showDefaultSpeed = matchesDefaultSpeedRow(query);
 
-  if (matching.length === 0 && !showDefaultFeed) {
+  if (matching.length === 0 && !showDefaultFeed && !showDefaultSpeed) {
     const empty = document.createElement('div');
     empty.className = 'empty';
     empty.textContent = t('noMatchingOptions');
@@ -296,6 +366,7 @@ function renderFeatures(): void {
   for (const key of matching) {
     appendFeatureToggle(key);
   }
+  if (showDefaultSpeed) appendDefaultSpeedRow();
 }
 
 function render(): void {

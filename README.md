@@ -29,6 +29,7 @@ Instagram pushes the Reels doomscroll surface, “Suggested for you” follow ca
 - **Hide Also from Meta** — the Also from Meta sidebar entry
 - **Hide follow suggestions** — sidebar / in-feed “Suggested for you” account blocks
 - **Hide muted stories** — the Muted accounts section at the end of the Stories tray
+- **Video speed controls** — − / speed / + overlay on feed videos and Reels; remembers the last speed across videos
 
 Preferences sync via `chrome.storage.sync`. English, Português, Español, Italiano, and Français. No analytics, no remote requests, `storage` permission only.
 
@@ -98,6 +99,7 @@ mutegram/
     ├── selectors.ts     # CSS hide selectors
     ├── feedMarkers.ts   # Text-label → data-attribute markers
     ├── content.ts
+    ├── speedControl.ts  # Instagram video/Reels playback speed overlay
     ├── popup.html
     └── popup.ts
 ```
