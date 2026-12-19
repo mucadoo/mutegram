@@ -24,6 +24,9 @@ let observer: MutationObserver | null = null;
 let saveTimer: number | null = null;
 let bezelTimer: number | null = null;
 let scanTimer: number | null = null;
+let lastUiActionAt = 0;
+let uiVideo: HTMLVideoElement | null = null;
+let uiVideoWasPaused = true;
 const boundVideos = new WeakSet<HTMLVideoElement>();
 
 function clampSpeed(value: number): number {
@@ -108,10 +111,10 @@ function ensureStyle(): void {
   style.id = STYLE_ID;
   style.textContent = `
 #${BAR_ID} {
-  position: absolute;
+  position: fixed;
   top: 12px;
   left: 12px;
-  z-index: 40;
+  z-index: 2147483646;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -158,11 +161,11 @@ function ensureStyle(): void {
   font-variant-numeric: tabular-nums;
 }
 #${BEZEL_ID} {
-  position: absolute;
+  position: fixed;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  z-index: 41;
+  z-index: 2147483646;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.15s ease;
@@ -189,21 +192,6 @@ function updateSpeedBar(): void {
   if (!readout) return;
   // Always show the remembered/target speed — never the load-time 1x reset.
   readout.textContent = formatBarReadout(currentTargetSpeed());
-}
-
-function findOverlayHost(video: HTMLVideoElement): HTMLElement {
-  let el: HTMLElement | null = video.parentElement;
-  while (el && el !== document.body) {
-    const pos = getComputedStyle(el).position;
-    if (pos === 'relative' || pos === 'absolute' || pos === 'fixed') return el;
-    el = el.parentElement;
-  }
-  const parent = video.parentElement;
-  if (parent) {
-    if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
-    return parent;
-  }
-  return video;
 }
 
 function createBar(): HTMLElement {
@@ -254,6 +242,75 @@ function createBar(): HTMLElement {
   return bar;
 }
 
+function isSpeedUiTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Node)) return false;
+  const bar = document.getElementById(BAR_ID);
+  return Boolean(bar && (target === bar || bar.contains(target)));
+}
+
+function resumeIfUiPausedVideo(): void {
+  const video = uiVideo;
+  if (!video || uiVideoWasPaused) return;
+  window.setTimeout(() => {
+    if (!video.paused) return;
+    void video.play().catch(() => {});
+  }, 0);
+}
+
+function runSpeedUiAction(target: EventTarget | null): void {
+  const now = Date.now();
+  if (now - lastUiActionAt < 350) return;
+  lastUiActionAt = now;
+
+  const btn = target instanceof Element ? target.closest('button') : null;
+  if (!btn) return;
+  const label = btn.getAttribute('aria-label') ?? '';
+  if (label === t('speedDecreaseAria')) {
+    stepSpeed(-STEP);
+  } else if (label === t('speedIncreaseAria')) {
+    stepSpeed(STEP);
+  } else if (label === t('speedResetAria')) {
+    applySpeed(1);
+    showBezel(1);
+  }
+  resumeIfUiPausedVideo();
+}
+
+/** Keep Instagram from treating overlay clicks as tap-to-pause. */
+function swallowSpeedUiEvent(e: Event): void {
+  if (!active || !isSpeedUiTarget(e.target)) return;
+
+  if (e.type === 'pointerdown' || e.type === 'mousedown' || e.type === 'touchstart') {
+    uiVideo = pickActiveVideo();
+    uiVideoWasPaused = uiVideo?.paused ?? true;
+  }
+
+  // Do not preventDefault on pointerdown — that can cancel the following click.
+  if (e.cancelable && (e.type === 'click' || e.type === 'pointerup' || e.type === 'mouseup')) {
+    e.preventDefault();
+  }
+  e.stopPropagation();
+  e.stopImmediatePropagation();
+
+  if (e.type === 'pointerup' || e.type === 'click') {
+    runSpeedUiAction(e.target);
+  }
+}
+
+function positionOverlay(video: HTMLVideoElement): void {
+  const bar = document.getElementById(BAR_ID);
+  if (!bar) return;
+  const rect = video.getBoundingClientRect();
+  bar.style.top = `${Math.max(8, rect.top + 12)}px`;
+  bar.style.left = `${Math.max(8, rect.left + 12)}px`;
+
+  const bezel = document.getElementById(BEZEL_ID);
+  if (bezel) {
+    bezel.style.left = `${rect.left + rect.width / 2}px`;
+    bezel.style.top = `${rect.top + rect.height / 2}px`;
+  }
+}
+
 function mountOverlay(): void {
   if (!active) {
     document.getElementById(BAR_ID)?.remove();
@@ -267,19 +324,21 @@ function mountOverlay(): void {
     overlayHost = null;
     return;
   }
-  const host = findOverlayHost(video);
+  // Portal onto <html> so clicks never land on Instagram's tap-to-pause layer.
+  const host = document.documentElement;
   let bar = document.getElementById(BAR_ID);
   if (!bar) bar = createBar();
   if (bar.parentElement !== host) host.append(bar);
   overlayHost = host;
+  positionOverlay(video);
   updateSpeedBar();
 }
 
 function showBezel(speed: number): void {
   ensureStyle();
   const activeVideo = pickActiveVideo();
-  const host = overlayHost ?? (activeVideo ? findOverlayHost(activeVideo) : null);
-  if (!host) return;
+  if (!activeVideo && !overlayHost) return;
+  const host = document.documentElement;
   let bezel = document.getElementById(BEZEL_ID) as HTMLElement | null;
   if (!bezel) {
     bezel = document.createElement('div');
@@ -289,6 +348,7 @@ function showBezel(speed: number): void {
     bezel.append(chip);
   }
   if (bezel.parentElement !== host) host.append(bezel);
+  if (activeVideo) positionOverlay(activeVideo);
   const chip = bezel.querySelector<HTMLElement>('.mg-bezel-chip');
   if (chip) chip.textContent = formatBarReadout(speed);
   bezel.classList.add('mg-show');
@@ -381,6 +441,10 @@ function startEngine(target: number): void {
   }
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('resize', scheduleScan);
+  window.addEventListener('scroll', scheduleScan, true);
+  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) {
+    window.addEventListener(type, swallowSpeedUiEvent, true);
+  }
   scanVideos();
 }
 
@@ -389,6 +453,10 @@ function stopEngine(): void {
   observer = null;
   window.removeEventListener('keydown', onKeyDown, true);
   window.removeEventListener('resize', scheduleScan);
+  window.removeEventListener('scroll', scheduleScan, true);
+  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) {
+    window.removeEventListener(type, swallowSpeedUiEvent, true);
+  }
   if (scanTimer !== null) {
     window.clearTimeout(scanTimer);
     scanTimer = null;
