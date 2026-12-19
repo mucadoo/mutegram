@@ -7,6 +7,8 @@ const MIN_SPEED = 0.25;
 const MAX_SPEED = 4;
 const STEP = 0.25;
 const MIN_VIDEO_PX = 140;
+const TAGGED_LABEL_RE =
+  /tag(?:ged|s)?|marca(?:ç|c)(?:ão|ões|oes)|etiqueta|identifi|contrassegn|markierung|pessoas marcadas|personas etiquetadas|persone taggate|personnes identifi/i;
 
 export interface SpeedConfig {
   enabled: boolean;
@@ -298,15 +300,105 @@ function swallowSpeedUiEvent(e: Event): void {
   }
 }
 
+function taggedControlLabel(el: Element): string {
+  return (
+    el.getAttribute('aria-label') ||
+    el.querySelector('svg')?.getAttribute('aria-label') ||
+    el.textContent ||
+    ''
+  ).trim();
+}
+
+function findTaggedAccountsControl(video: HTMLVideoElement): HTMLElement | null {
+  const root =
+    video.closest('article') ??
+    video.closest('[role="dialog"]') ??
+    video.parentElement ??
+    document.body;
+  const videoRect = video.getBoundingClientRect();
+  const nodes = root.querySelectorAll<HTMLElement>('button, [role="button"], svg[aria-label]');
+
+  for (const node of nodes) {
+    if (!TAGGED_LABEL_RE.test(taggedControlLabel(node))) continue;
+    const control =
+      node instanceof SVGElement
+        ? ((node.closest('button, [role="button"]') as HTMLElement | null) ?? node.parentElement)
+        : node;
+    if (!control) continue;
+    const r = control.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) continue;
+    const overlapsVideo =
+      r.bottom > videoRect.top &&
+      r.top < videoRect.bottom &&
+      r.right > videoRect.left &&
+      r.left < videoRect.right;
+    if (!overlapsVideo) continue;
+    // Tagged control lives on the media, usually lower-left.
+    if (r.top < videoRect.top + videoRect.height * 0.45) continue;
+    return control;
+  }
+
+  // Fallback: unlabeled tag icon sitting in the video's bottom-left corner.
+  for (const node of root.querySelectorAll<HTMLElement>('button, [role="button"]')) {
+    if (node.closest(`#${BAR_ID}`)) continue;
+    const r = node.getBoundingClientRect();
+    if (r.width < 16 || r.height < 16 || r.width > 72 || r.height > 72) continue;
+    const inBottomLeft =
+      r.left >= videoRect.left - 4 &&
+      r.left <= videoRect.left + 80 &&
+      r.bottom <= videoRect.bottom + 4 &&
+      r.bottom >= videoRect.bottom - 80;
+    if (inBottomLeft) return node;
+  }
+  return null;
+}
+
+function rectsOverlap(
+  a: { top: number; left: number; right: number; bottom: number },
+  b: DOMRect,
+  pad = 6,
+): boolean {
+  return !(
+    a.right + pad < b.left ||
+    a.left - pad > b.right ||
+    a.bottom + pad < b.top ||
+    a.top - pad > b.bottom
+  );
+}
+
 function positionOverlay(video: HTMLVideoElement): void {
   const bar = document.getElementById(BAR_ID);
   if (!bar) return;
   const rect = video.getBoundingClientRect();
   const barHeight = bar.offsetHeight || 32;
+  const barWidth = bar.offsetWidth || 110;
   // Sit on the bottom of the video so Reels/feed profile chrome at the top doesn't cover it.
-  const top = Math.min(window.innerHeight - barHeight - 8, rect.bottom - barHeight - 16);
+  let left = rect.left + 12;
+  let top = Math.min(window.innerHeight - barHeight - 8, rect.bottom - barHeight - 16);
+
+  const tagged = findTaggedAccountsControl(video);
+  if (tagged) {
+    const tagRect = tagged.getBoundingClientRect();
+    const proposed = {
+      top,
+      left,
+      right: left + barWidth,
+      bottom: top + barHeight,
+    };
+    if (rectsOverlap(proposed, tagRect)) {
+      // Prefer stacking above the tagged button; fall back to sitting just to its right.
+      const above = tagRect.top - barHeight - 8;
+      if (above >= rect.top + 8) {
+        top = above;
+        left = Math.max(rect.left + 12, tagRect.left);
+      } else {
+        left = Math.min(rect.right - barWidth - 12, tagRect.right + 8);
+      }
+    }
+  }
+
   bar.style.top = `${Math.max(8, top)}px`;
-  bar.style.left = `${Math.max(8, rect.left + 12)}px`;
+  bar.style.left = `${Math.max(8, left)}px`;
   bar.style.bottom = 'auto';
 
   const bezel = document.getElementById(BEZEL_ID);
