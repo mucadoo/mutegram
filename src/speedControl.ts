@@ -29,7 +29,6 @@ let scanTimer: number | null = null;
 let lastUiActionAt = 0;
 let uiVideo: HTMLVideoElement | null = null;
 let uiVideoWasPaused = true;
-let followRaf: number | null = null;
 let trackedVideo: HTMLVideoElement | null = null;
 let cachedTagged: HTMLElement | null = null;
 let cachedTaggedVideo: HTMLVideoElement | null = null;
@@ -118,11 +117,11 @@ function ensureStyle(): void {
   style.id = STYLE_ID;
   style.textContent = `
 #${BAR_ID} {
-  position: fixed;
+  position: absolute;
   top: auto;
   bottom: 16px;
   left: 12px;
-  z-index: 2147483646;
+  z-index: 30;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -169,11 +168,11 @@ function ensureStyle(): void {
   font-variant-numeric: tabular-nums;
 }
 #${BEZEL_ID} {
-  position: fixed;
+  position: absolute;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  z-index: 2147483646;
+  z-index: 31;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.15s ease;
@@ -371,84 +370,77 @@ function rectsOverlap(
   );
 }
 
-function visibleVideoRect(video: HTMLVideoElement): {
-  top: number;
-  left: number;
-  right: number;
-  bottom: number;
-  width: number;
-  height: number;
-} | null {
-  const rect = video.getBoundingClientRect();
-  const top = Math.max(rect.top, 0);
-  const left = Math.max(rect.left, 0);
-  const right = Math.min(rect.right, window.innerWidth);
-  const bottom = Math.min(rect.bottom, window.innerHeight);
-  const width = right - left;
-  const height = bottom - top;
-  if (width < MIN_VIDEO_PX || height < MIN_VIDEO_PX) return null;
-  return { top, left, right, bottom, width, height };
-}
-
 function hideOverlay(): void {
   const bar = document.getElementById(BAR_ID);
   if (bar) bar.style.display = 'none';
 }
 
-function positionOverlay(video: HTMLVideoElement): void {
-  const bar = document.getElementById(BAR_ID);
-  if (!bar) return;
-  const vis = visibleVideoRect(video);
-  if (!vis) {
-    hideOverlay();
-    return;
-  }
-  bar.style.display = 'inline-flex';
+function ensurePositioned(el: HTMLElement): void {
+  if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+}
 
-  const barHeight = bar.offsetHeight || 32;
-  const barWidth = bar.offsetWidth || 110;
-  // Anchor to the on-screen part of the video so the bar stays glued while scrolling.
-  let left = vis.left + 12;
-  let top = vis.bottom - barHeight - 16;
-
+function findOverlayHost(video: HTMLVideoElement): HTMLElement {
   const tagged = taggedControlFor(video);
   if (tagged) {
-    const tagRect = tagged.getBoundingClientRect();
-    const tagVisible =
-      tagRect.bottom > vis.top &&
-      tagRect.top < vis.bottom &&
-      tagRect.right > vis.left &&
-      tagRect.left < vis.right;
-    if (tagVisible) {
-      const proposed = {
-        top,
-        left,
-        right: left + barWidth,
-        bottom: top + barHeight,
-      };
-      if (rectsOverlap(proposed, tagRect)) {
-        const above = tagRect.top - barHeight - 8;
-        if (above >= vis.top + 8) {
-          top = above;
-          left = Math.max(vis.left + 12, tagRect.left);
-        } else {
-          left = Math.min(vis.right - barWidth - 12, tagRect.right + 8);
-        }
+    let el: HTMLElement | null = tagged.parentElement;
+    while (el && el !== document.body) {
+      if (el.contains(video)) {
+        ensurePositioned(el);
+        return el;
       }
+      el = el.parentElement;
     }
   }
 
-  top = Math.min(Math.max(top, vis.top + 8), vis.bottom - barHeight - 8);
-  left = Math.min(Math.max(left, vis.left + 8), vis.right - barWidth - 8);
+  let node: HTMLElement | null = video.parentElement;
+  while (node && node !== document.body) {
+    const pos = getComputedStyle(node).position;
+    if (
+      (pos === 'relative' || pos === 'absolute' || pos === 'fixed') &&
+      node.clientWidth >= Math.min(video.clientWidth, MIN_VIDEO_PX)
+    ) {
+      return node;
+    }
+    node = node.parentElement;
+  }
 
-  bar.style.top = `${top}px`;
-  bar.style.left = `${left}px`;
-  bar.style.bottom = 'auto';
+  const parent = video.parentElement ?? video;
+  ensurePositioned(parent);
+  return parent;
+}
+
+function positionOverlay(video: HTMLVideoElement): void {
+  const bar = document.getElementById(BAR_ID);
+  const host = overlayHost;
+  if (!bar || !host) return;
+  bar.style.display = 'inline-flex';
+  bar.style.top = 'auto';
+  bar.style.right = 'auto';
+  bar.style.left = '12px';
+  bar.style.bottom = '16px';
+
+  const tagged = taggedControlFor(video);
+  if (tagged && host.contains(tagged)) {
+    const hostRect = host.getBoundingClientRect();
+    const tagRect = tagged.getBoundingClientRect();
+    const barHeight = bar.offsetHeight || 32;
+    const barWidth = bar.offsetWidth || 110;
+    const proposed = {
+      top: hostRect.bottom - 16 - barHeight,
+      left: hostRect.left + 12,
+      right: hostRect.left + 12 + barWidth,
+      bottom: hostRect.bottom - 16,
+    };
+    if (rectsOverlap(proposed, tagRect)) {
+      bar.style.left = `${Math.max(12, tagRect.left - hostRect.left)}px`;
+      bar.style.bottom = `${Math.max(16, hostRect.bottom - tagRect.top + 8)}px`;
+    }
+  }
 
   const bezel = document.getElementById(BEZEL_ID);
   if (bezel) {
-    bezel.style.left = `${vis.left + vis.width / 2}px`;
-    bezel.style.top = `${vis.top + vis.height / 2}px`;
+    bezel.style.left = '50%';
+    bezel.style.top = '50%';
   }
 }
 
@@ -466,8 +458,7 @@ function mountOverlay(): void {
     trackedVideo = null;
     return;
   }
-  // Portal onto <html> so clicks never land on Instagram's tap-to-pause layer.
-  const host = document.documentElement;
+  const host = findOverlayHost(video);
   let bar = document.getElementById(BAR_ID);
   if (!bar) bar = createBar();
   if (bar.parentElement !== host) host.append(bar);
@@ -492,41 +483,10 @@ function taggedControlFor(video: HTMLVideoElement): HTMLElement | null {
   return cachedTagged;
 }
 
-function followOverlay(): void {
-  followRaf = null;
-  if (!active) return;
-  const video = pickActiveVideo();
-  if (video) {
-    trackedVideo = video;
-    if (document.getElementById(BAR_ID)) positionOverlay(video);
-    else mountOverlay();
-  } else {
-    hideOverlay();
-    trackedVideo = null;
-  }
-  followRaf = window.requestAnimationFrame(followOverlay);
-}
-
-function startFollowLoop(): void {
-  if (followRaf !== null) return;
-  followRaf = window.requestAnimationFrame(followOverlay);
-}
-
-function stopFollowLoop(): void {
-  if (followRaf !== null) {
-    window.cancelAnimationFrame(followRaf);
-    followRaf = null;
-  }
-  trackedVideo = null;
-  cachedTagged = null;
-  cachedTaggedVideo = null;
-}
-
 function showBezel(speed: number): void {
   ensureStyle();
-  const activeVideo = pickActiveVideo();
-  if (!activeVideo && !overlayHost) return;
-  const host = document.documentElement;
+  const host = overlayHost;
+  if (!host) return;
   let bezel = document.getElementById(BEZEL_ID) as HTMLElement | null;
   if (!bezel) {
     bezel = document.createElement('div');
@@ -536,7 +496,6 @@ function showBezel(speed: number): void {
     bezel.append(chip);
   }
   if (bezel.parentElement !== host) host.append(bezel);
-  if (activeVideo) positionOverlay(activeVideo);
   const chip = bezel.querySelector<HTMLElement>('.mg-bezel-chip');
   if (chip) chip.textContent = formatBarReadout(speed);
   bezel.classList.add('mg-show');
@@ -630,7 +589,6 @@ function startEngine(target: number): void {
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('resize', scheduleScan);
   window.addEventListener('scroll', scheduleScan, true);
-  startFollowLoop();
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) {
     window.addEventListener(type, swallowSpeedUiEvent, true);
   }
@@ -643,7 +601,9 @@ function stopEngine(): void {
   window.removeEventListener('keydown', onKeyDown, true);
   window.removeEventListener('resize', scheduleScan);
   window.removeEventListener('scroll', scheduleScan, true);
-  stopFollowLoop();
+  trackedVideo = null;
+  cachedTagged = null;
+  cachedTaggedVideo = null;
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) {
     window.removeEventListener(type, swallowSpeedUiEvent, true);
   }
