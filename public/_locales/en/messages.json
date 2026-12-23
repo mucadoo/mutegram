@@ -104,6 +104,18 @@
   "feature_alsoFromMeta_description": {
     "message": "Remove the Also from Meta entry from the left sidebar"
   },
+  "feature_searchNav_label": {
+    "message": "Hide Search button"
+  },
+  "feature_searchNav_description": {
+    "message": "Remove the Search button from the sidebar and navigation"
+  },
+  "feature_searchSuggestions_label": {
+    "message": "Hide search suggestions"
+  },
+  "feature_searchSuggestions_description": {
+    "message": "When Search opens, hide Recent and suggested accounts until you type a query"
+  },
   "feature_mutedStories_label": {
     "message": "Hide muted stories"
   },

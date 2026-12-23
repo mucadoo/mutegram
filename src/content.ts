@@ -5,6 +5,7 @@ import { configureTitleBadge } from './titleBadge';
 import { configureFeedVariant } from './feedVariant';
 import { configureSpeedControl } from './speedControl';
 import { configureReelLock } from './reelLock';
+import { configureSearchPanel } from './searchPanel';
 
 const STYLE_ID = 'mutegram-style';
 
@@ -44,7 +45,8 @@ function buildCss(settings: Settings): string {
 function syncPathAttr(): void {
   // Only the Reels tab index (/reels or /reels/), not /reels/<shortcode> or /reel/<id>.
   const path = location.pathname.replace(/\/+$/, '') || '/';
-  const mode = path === '/reels' ? 'reels' : 'other';
+  const mode =
+    path === '/reels' ? 'reels' : path === '/explore' || path === '/explore/search' ? 'search' : 'other';
   document.documentElement.setAttribute('data-mutegram-path', mode);
 }
 
@@ -60,6 +62,10 @@ function applySettings(settings: Settings): void {
     floatingMessages: settings.enabled && settings.floatingMessages,
     unreadBadges: settings.enabled && settings.unreadBadges,
     alsoFromMeta: settings.enabled && settings.alsoFromMeta,
+    searchNav: settings.enabled && settings.searchNav,
+  });
+  configureSearchPanel({
+    enabled: settings.enabled && settings.searchSuggestions,
   });
   configureTitleBadge({
     enabled: settings.enabled && settings.unreadBadges,

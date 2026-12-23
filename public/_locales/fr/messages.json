@@ -104,6 +104,18 @@
   "feature_alsoFromMeta_description": {
     "message": "Retire l’entrée Également de Meta de la barre latérale"
   },
+  "feature_searchNav_label": {
+    "message": "Masquer le bouton Recherche"
+  },
+  "feature_searchNav_description": {
+    "message": "Retire le bouton Recherche de la barre latérale et de la navigation"
+  },
+  "feature_searchSuggestions_label": {
+    "message": "Masquer les suggestions de recherche"
+  },
+  "feature_searchSuggestions_description": {
+    "message": "À l’ouverture de Recherche, masque Récents et les comptes suggérés jusqu’à la saisie"
+  },
   "feature_mutedStories_label": {
     "message": "Masquer les stories en sourdine"
   },

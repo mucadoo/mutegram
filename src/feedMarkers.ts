@@ -14,6 +14,9 @@ const MUTED_HEADING_RE =
 const ALSO_FROM_META_RE =
   /^(also\s+from\s+meta|from\s+meta|tamb[eé]m\s+da\s+meta|tambi[eé]n\s+de\s+meta|[eé]galement\s+de\s+meta|anche\s+da\s+meta|auch\s+von\s+meta)$/i;
 
+const SEARCH_NAV_LABEL_RE =
+  /^(search|explore|pesquisar|pesquisa|buscar|cerca|rechercher|recherche|suche|explorar|esplora|explorer)$/i;
+
 const SEEN_STORY_RE = /,\s*(seen|visto|vista|vue|gesehen)\s*$/i;
 const MUTED_IN_LABEL_RE = /\b(muted|silenciad\w*|sourdine|disattivat\w*|stumm)/i;
 const YOUR_STORY_RE =
@@ -36,6 +39,7 @@ const ATTRS = [
   'data-mutegram-floating-messages',
   'data-mutegram-unread-badge',
   'data-mutegram-also-from-meta',
+  'data-mutegram-search-nav',
   'data-mutegram-story-chevron',
   'data-mutegram-story-tray',
 ] as const;
@@ -51,6 +55,7 @@ type MarkerOptions = {
   floatingMessages: boolean;
   unreadBadges: boolean;
   alsoFromMeta: boolean;
+  searchNav: boolean;
 };
 
 let observer: MutationObserver | null = null;
@@ -63,6 +68,7 @@ let options: MarkerOptions = {
   floatingMessages: false,
   unreadBadges: false,
   alsoFromMeta: false,
+  searchNav: false,
 };
 let scheduled = false;
 
@@ -75,7 +81,8 @@ function anyEnabled(): boolean {
     options.mutedStories ||
     options.floatingMessages ||
     options.unreadBadges ||
-    options.alsoFromMeta
+    options.alsoFromMeta ||
+    options.searchNav
   );
 }
 
@@ -132,6 +139,76 @@ function profileLinkCount(el: Element): number {
   return count;
 }
 
+
+function isExactSearchTabHref(href: string): boolean {
+  try {
+    const u = new URL(href, location.origin);
+    const path = u.pathname.replace(/\/+$/, '') || '/';
+    return path === '/explore' || path === '/explore/search';
+  } catch {
+    return (
+      href === '/explore' ||
+      href === '/explore/' ||
+      href === '/explore/search' ||
+      href === '/explore/search/'
+    );
+  }
+}
+
+function searchNavLabelOf(el: Element): string {
+  return (
+    el.getAttribute('aria-label') ||
+    el.querySelector('svg[aria-label]')?.getAttribute('aria-label') ||
+    el.querySelector('svg title')?.textContent ||
+    ''
+  ).trim();
+}
+
+function climbSearchNavRow(start: HTMLElement): HTMLElement {
+  let node = start;
+  for (let i = 0; i < 6; i++) {
+    const parentEl = node.parentElement;
+    if (!parentEl) break;
+    if (parentEl.matches('nav, body, html, main, [role="navigation"], [role="main"]')) break;
+    if (parentEl.querySelector('article')) break;
+    const siblingTabs = parentEl.querySelectorAll(
+      'a[href="/"], a[href^="/?"], a[href="/direct/inbox/"], a[href="/reels/"], a[href="/reels"], a[href="/explore/"], a[href="/explore"]',
+    ).length;
+    if (siblingTabs > 1) break;
+    node = parentEl;
+  }
+  return node;
+}
+
+/** Sidebar / bottom-nav Search button only. */
+function markSearchNav(root: ParentNode): void {
+  if (!options.searchNav) return;
+
+  for (const link of root.querySelectorAll('a[href], [role="link"]')) {
+    if (!(link instanceof HTMLElement)) continue;
+    if (link.closest('article, main[role="main"] article')) continue;
+    const href = link.getAttribute('href') || '';
+    const label = searchNavLabelOf(link);
+    const hrefMatch = href ? isExactSearchTabHref(href) : false;
+    const labelMatch = SEARCH_NAV_LABEL_RE.test(label);
+    if (href && href !== '#' && !hrefMatch) continue;
+    if (!hrefMatch && !labelMatch) continue;
+    markLoose(climbSearchNavRow(link), 'data-mutegram-search-nav');
+  }
+
+  for (const svg of root.querySelectorAll('svg[aria-label]')) {
+    if (!(svg instanceof SVGElement)) continue;
+    const aria = (svg.getAttribute('aria-label') || '').trim();
+    if (!SEARCH_NAV_LABEL_RE.test(aria)) continue;
+    if (svg.closest('article, main[role="main"] article')) continue;
+    const link =
+      (svg.closest('a[href], [role="link"], [role="button"]') as HTMLElement | null) || null;
+    if (!link || link.closest('article')) continue;
+    const href = link.getAttribute('href');
+    if (href && !isExactSearchTabHref(href) && href !== '#') continue;
+    markLoose(climbSearchNavRow(link), 'data-mutegram-search-nav');
+  }
+}
 
 function isExactReelsTabHref(href: string): boolean {
   try {
@@ -793,6 +870,7 @@ function scan(root: ParentNode = document): void {
   if (!anyEnabled()) return;
   clearMarks(root);
   markReelsNav(root);
+  markSearchNav(root);
   markFollowSuggestions(root);
 
   const tray = findStoryTray(root);

@@ -58,6 +58,16 @@ export const FEATURES = {
     description: 'Remove the Also from Meta entry from the left sidebar',
     category: 'nav',
   },
+  searchNav: {
+    label: 'Hide Search button',
+    description: 'Remove the Search button from the sidebar and navigation',
+    category: 'nav',
+  },
+  searchSuggestions: {
+    label: 'Hide search suggestions',
+    description: 'When Search opens, hide Recent and suggested accounts until you type a query',
+    category: 'nav',
+  },
   feedSwitch: {
     label: 'Feed type buttons',
     description:
@@ -119,6 +129,8 @@ export const DEFAULT_SETTINGS: Settings = {
   floatingMessages: false,
   unreadBadges: false,
   alsoFromMeta: false,
+  searchNav: false,
+  searchSuggestions: false,
   feedSwitch: false,
   speedControl: false,
   lockReels: false,

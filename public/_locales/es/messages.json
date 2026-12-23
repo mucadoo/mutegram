@@ -104,6 +104,18 @@
   "feature_alsoFromMeta_description": {
     "message": "Quita la entrada También de Meta de la barra lateral"
   },
+  "feature_searchNav_label": {
+    "message": "Ocultar botón de búsqueda"
+  },
+  "feature_searchNav_description": {
+    "message": "Quita el botón de Búsqueda de la barra lateral y la navegación"
+  },
+  "feature_searchSuggestions_label": {
+    "message": "Ocultar sugerencias de búsqueda"
+  },
+  "feature_searchSuggestions_description": {
+    "message": "Al abrir Búsqueda, oculta Recientes y cuentas sugeridas hasta que escribas"
+  },
   "feature_mutedStories_label": {
     "message": "Ocultar historias silenciadas"
   },

@@ -36,6 +36,32 @@ export const HIDE_SELECTORS: Partial<Record<Feature, string[]>> = {
   ],
   unreadBadges: ['[data-mutegram-unread-badge]'],
   alsoFromMeta: ['[data-mutegram-also-from-meta]'],
+  searchNav: [
+    '[data-mutegram-search-nav]',
+    'a[href="/explore/"]:has(svg[aria-label="Search" i])',
+    'a[href="/explore"]:has(svg[aria-label="Search" i])',
+    'a[href="/explore/search/"]:has(svg[aria-label="Search" i])',
+    'a[href="/explore/search"]:has(svg[aria-label="Search" i])',
+    'a[href="/explore/"]:has(svg[aria-label="Pesquisar" i])',
+    'a[href="/explore/"]:has(svg[aria-label="Pesquisa" i])',
+    'a[href="/explore/"]:has(svg[aria-label="Buscar" i])',
+    'a[href="/explore/"]:has(svg[aria-label="Cerca" i])',
+    'a[href="/explore/"]:has(svg[aria-label="Rechercher" i])',
+    'a[href="/explore/"]:has(svg[aria-label="Suche" i])',
+    'a[href="/explore/"]:has(svg[aria-label="Explore" i])',
+    'a[href="/explore/"]:has(svg[aria-label="Explorar" i])',
+    'a[href="/explore/"]:has(svg[aria-label="Esplora" i])',
+    'a[href="/explore/"]:has(svg[aria-label="Explorer" i])',
+    '[role="link"]:has(svg[aria-label="Search" i])',
+    '[role="link"]:has(svg[aria-label="Pesquisar" i])',
+    '[role="link"]:has(svg[aria-label="Buscar" i])',
+    '[role="link"]:has(svg[aria-label="Cerca" i])',
+    '[role="link"]:has(svg[aria-label="Rechercher" i])',
+  ],
+  searchSuggestions: [
+    '[data-mutegram-search-suggestions]',
+    '[data-mutegram-explore-grid]',
+  ],
 };
 
 /** Extra CSS that is not a simple display:none on feature selectors. */

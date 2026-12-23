@@ -104,6 +104,18 @@
   "feature_alsoFromMeta_description": {
     "message": "Rimuove la voce Anche da Meta dalla barra laterale"
   },
+  "feature_searchNav_label": {
+    "message": "Nascondi pulsante Cerca"
+  },
+  "feature_searchNav_description": {
+    "message": "Rimuove il pulsante Cerca dalla barra laterale e dalla navigazione"
+  },
+  "feature_searchSuggestions_label": {
+    "message": "Nascondi suggerimenti di ricerca"
+  },
+  "feature_searchSuggestions_description": {
+    "message": "Quando apri Cerca, nasconde Recenti e account suggeriti finché non digiti"
+  },
   "feature_mutedStories_label": {
     "message": "Nascondi storie silenziate"
   },
