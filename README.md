@@ -30,6 +30,7 @@ Instagram pushes the Reels doomscroll surface, “Suggested for you” follow ca
 - **Hide follow suggestions** — sidebar / in-feed “Suggested for you” account blocks
 - **Hide muted stories** — the Muted accounts section at the end of the Stories tray
 - **Video speed controls** — − / speed / + overlay on feed videos and Reels; remembers the last speed across videos
+- **Lock reel scrolling** — when you open a Reel, stay on that video (hides next/previous arrows; blocks wheel, arrow keys, Page Up/Down)
 
 Preferences sync via `chrome.storage.sync`. English, Português, Español, Italiano, and Français. No analytics, no remote requests, `storage` permission only.
 

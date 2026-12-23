@@ -184,5 +184,11 @@
   },
   "speedResetAria": {
     "message": "Restablecer velocidad a 1x"
+  },
+  "feature_lockReels_label": {
+    "message": "Bloquear desplazamiento de Reels"
+  },
+  "feature_lockReels_description": {
+    "message": "Al abrir un Reel, permanece en ese vídeo — oculta las flechas de siguiente/anterior y bloquea la rueda del ratón, las flechas del teclado y Re Pág/Av Pág"
   }
 }

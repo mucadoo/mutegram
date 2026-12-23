@@ -184,5 +184,11 @@
   },
   "speedResetAria": {
     "message": "Réinitialiser la vitesse à 1x"
+  },
+  "feature_lockReels_label": {
+    "message": "Verrouiller le défilement des Reels"
+  },
+  "feature_lockReels_description": {
+    "message": "Quand vous ouvrez un Reel, restez sur cette vidéo — masque les flèches suivant/précédent et bloque la molette, les flèches du clavier et Page préc./suiv."
   }
 }

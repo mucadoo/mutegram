@@ -184,5 +184,11 @@
   },
   "speedResetAria": {
     "message": "Reimposta velocità a 1x"
+  },
+  "feature_lockReels_label": {
+    "message": "Blocca scorrimento Reels"
+  },
+  "feature_lockReels_description": {
+    "message": "Quando apri un Reel, resta su quel video — nasconde le frecce successivo/precedente e blocca rotellina, frecce della tastiera e Pag Su/Pag Giù"
   }
 }

@@ -70,6 +70,12 @@ export const FEATURES = {
       'Add − / speed / + on Instagram videos and Reels, remember the last speed, and keep the readout in sync',
     category: 'watch',
   },
+  lockReels: {
+    label: 'Lock reel scrolling',
+    description:
+      'When you open a Reel, stay on that video — hide next/previous arrows and block mouse wheel, arrow keys, and Page Up/Down',
+    category: 'watch',
+  },
 } as const satisfies Record<string, FeatureMeta>;
 
 export type Feature = keyof typeof FEATURES;
@@ -115,6 +121,7 @@ export const DEFAULT_SETTINGS: Settings = {
   alsoFromMeta: false,
   feedSwitch: false,
   speedControl: false,
+  lockReels: false,
   defaultSpeed: 0,
   lastSpeed: 1,
 };

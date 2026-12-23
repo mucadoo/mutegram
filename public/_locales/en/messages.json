@@ -184,5 +184,11 @@
   },
   "speedResetAria": {
     "message": "Reset speed to 1x"
+  },
+  "feature_lockReels_label": {
+    "message": "Lock reel scrolling"
+  },
+  "feature_lockReels_description": {
+    "message": "When you open a Reel, stay on that video — hide next/previous arrows and block mouse wheel, arrow keys, and Page Up/Down"
   }
 }

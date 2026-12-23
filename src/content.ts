@@ -4,6 +4,7 @@ import { configureFeedMarkers } from './feedMarkers';
 import { configureTitleBadge } from './titleBadge';
 import { configureFeedVariant } from './feedVariant';
 import { configureSpeedControl } from './speedControl';
+import { configureReelLock } from './reelLock';
 
 const STYLE_ID = 'mutegram-style';
 
@@ -73,6 +74,7 @@ function applySettings(settings: Settings): void {
     defaultSpeed: settings.defaultSpeed,
     lastSpeed: settings.lastSpeed,
   });
+  configureReelLock(settings.enabled && settings.lockReels);
 }
 
 function applyCss(css: string): void {

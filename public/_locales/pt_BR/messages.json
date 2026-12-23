@@ -184,5 +184,11 @@
   },
   "speedResetAria": {
     "message": "Redefinir velocidade para 1x"
+  },
+  "feature_lockReels_label": {
+    "message": "Travar rolagem de Reels"
+  },
+  "feature_lockReels_description": {
+    "message": "Ao abrir um Reel, permanece nesse vídeo — oculta as setas de próximo/anterior e bloqueia a rodinha do mouse, setas do teclado e Page Up/Down"
   }
 }
