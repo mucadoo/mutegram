@@ -18,7 +18,18 @@ let observer: MutationObserver | null = null;
 let scanTimer: number | null = null;
 
 function pathLooksLikeReel(): boolean {
-  return /^\/reels?\/[^/]+/i.test(location.pathname);
+  const path = location.pathname.replace(/\/+$/, '') || '/';
+  // /reels tab, /reels/<id>, and /reel/<id> share links. Never stories/profile/home.
+  if (path === '/reels') return true;
+  return /^\/reels?\/[^/]+/i.test(path);
+}
+
+function isSpecificReelPagerLabel(label: string): boolean {
+  if (!label) return false;
+  if (NAV_TOOLBAR_RE.test(label)) return true;
+  const lower = label.toLowerCase();
+  if (/reels?\s+navigation/.test(lower)) return true;
+  return /navigate/.test(lower) && /reel/.test(lower) && /(next|previous|prev)/.test(lower);
 }
 
 function labelOf(el: Element): string {
@@ -61,40 +72,21 @@ function largestVisibleVideo(): HTMLVideoElement | null {
   return best;
 }
 
-function reelNavButtons(video: HTMLVideoElement | null): HTMLElement[] {
-  const roots: ParentNode[] = [];
-  const dialog = document.querySelector('[role="dialog"]');
-  if (dialog) roots.push(dialog);
-  roots.push(document);
-
-  const videoRect = video?.getBoundingClientRect();
-  const found: HTMLElement[] = [];
-  const seen = new Set<HTMLElement>();
-
-  for (const root of roots) {
-    for (const node of root.querySelectorAll<HTMLElement>('button, [role="button"]')) {
-      if (seen.has(node) || !isNavControl(node)) continue;
-      if (videoRect) {
-        const r = node.getBoundingClientRect();
-        // Carousel chevrons sit on the media; reel arrows sit beside it.
-        const besideVideo = r.left >= videoRect.right - 12 || r.right <= videoRect.left + 12;
-        if (!besideVideo && !pathLooksLikeReel()) continue;
-      }
-      seen.add(node);
-      found.push(node);
-    }
+function hasReelPagerInDom(): boolean {
+  for (const el of document.querySelectorAll<HTMLElement>(
+    '[role="toolbar"][aria-label], [aria-label*="Navigate" i], [aria-label*="navigation" i], [data-mutegram-hidden-reel-nav]',
+  )) {
+    const own = (el.getAttribute('aria-label') || '').trim();
+    if (isSpecificReelPagerLabel(own)) return true;
   }
-  return found;
+  return false;
 }
 
 function isReelViewerOpen(): boolean {
+  // Generic Next/Previous carousel buttons on feed/profile/search must not
+  // count as a Reel viewer — those pages still need wheel and arrow keys.
   if (pathLooksLikeReel()) return true;
-  for (const toolbar of document.querySelectorAll('[role="toolbar"][aria-label]')) {
-    if (looksLikeReelNavLabel(labelOf(toolbar))) return true;
-  }
-  const video = largestVisibleVideo();
-  if (!video) return false;
-  return reelNavButtons(video).length > 0;
+  return hasReelPagerInDom();
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -159,8 +151,8 @@ function markHiddenNav(hidden: boolean): void {
     return;
   }
   for (const el of document.querySelectorAll<HTMLElement>('[role="toolbar"], button, [role="button"]')) {
-    const label = labelOf(el);
-    if (looksLikeReelNavLabel(label) || (el.getAttribute('role') === 'toolbar' && isNavControl(el))) {
+    const own = (el.getAttribute('aria-label') || '').trim();
+    if (isSpecificReelPagerLabel(own) || isSpecificReelPagerLabel(labelOf(el))) {
       el.setAttribute(HIDDEN_NAV_ATTR, '1');
     }
   }
