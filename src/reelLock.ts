@@ -170,8 +170,16 @@ function onKeyDown(e: KeyboardEvent): void {
   blockEvent(e);
 }
 
+function isOverSpeedBar(e: MouseEvent): boolean {
+  const bar = document.getElementById('mutegram-speed-bar');
+  if (!bar) return false;
+  const r = bar.getBoundingClientRect();
+  return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+}
+
 function onClick(e: MouseEvent): void {
   if (!active || !isReelViewerOpen()) return;
+  if (isOverSpeedBar(e)) return;
   const target = e.target;
   if (!(target instanceof Element)) return;
   const control = target.closest('button, [role="button"]');

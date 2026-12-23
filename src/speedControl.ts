@@ -121,7 +121,7 @@ function ensureStyle(): void {
   top: auto;
   bottom: 16px;
   left: 12px;
-  z-index: 30;
+  z-index: 2147483646;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -130,8 +130,11 @@ function ensureStyle(): void {
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  pointer-events: auto;
+  pointer-events: auto !important;
   user-select: none;
+}
+#${BAR_ID} * {
+  pointer-events: auto !important;
 }
 #${BAR_ID} button {
   appearance: none;
@@ -250,9 +253,53 @@ function createBar(): HTMLElement {
 }
 
 function isSpeedUiTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof Node)) return false;
   const bar = document.getElementById(BAR_ID);
-  return Boolean(bar && (target === bar || bar.contains(target)));
+  if (!bar) return false;
+  if (target instanceof Node && (target === bar || bar.contains(target))) return true;
+  return false;
+}
+
+function eventPathHasSpeedUi(e: Event): boolean {
+  const bar = document.getElementById(BAR_ID);
+  if (!bar) return false;
+  return e.composedPath().some((node) => node === bar || (node instanceof Node && bar.contains(node)));
+}
+
+function eventClientPoint(e: Event): { x: number; y: number } | null {
+  if (e instanceof MouseEvent) return { x: e.clientX, y: e.clientY };
+  if (typeof TouchEvent !== 'undefined' && e instanceof TouchEvent) {
+    const touch = e.changedTouches[0] ?? e.touches[0];
+    if (touch) return { x: touch.clientX, y: touch.clientY };
+  }
+  return null;
+}
+
+function speedBarRect(): DOMRect | null {
+  const bar = document.getElementById(BAR_ID);
+  if (!bar || bar.style.display === 'none') return null;
+  const rect = bar.getBoundingClientRect();
+  if (rect.width < 4 || rect.height < 4) return null;
+  return rect;
+}
+
+function pointInRect(point: { x: number; y: number }, rect: DOMRect): boolean {
+  return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
+}
+
+function isSpeedUiEvent(e: Event): boolean {
+  if (isSpeedUiTarget(e.target) || eventPathHasSpeedUi(e)) return true;
+  const point = eventClientPoint(e);
+  const rect = speedBarRect();
+  return Boolean(point && rect && pointInRect(point, rect));
+}
+
+function speedButtonAtPoint(point: { x: number; y: number } | null): HTMLButtonElement | null {
+  const bar = document.getElementById(BAR_ID);
+  if (!bar || !point) return null;
+  for (const btn of bar.querySelectorAll('button')) {
+    if (pointInRect(point, btn.getBoundingClientRect())) return btn;
+  }
+  return null;
 }
 
 function resumeIfUiPausedVideo(): void {
@@ -264,13 +311,18 @@ function resumeIfUiPausedVideo(): void {
   }, 0);
 }
 
-function runSpeedUiAction(target: EventTarget | null): void {
+function runSpeedUiAction(target: EventTarget | null, point: { x: number; y: number } | null): void {
+  // Reels put a full-size tap button over the video. closest('button') on that
+  // overlay would steal the action, so only trust buttons that belong to our bar.
+  const fromBar =
+    target instanceof Element ? target.closest(`#${BAR_ID} button`) : null;
+  const btn = speedButtonAtPoint(point) ?? (fromBar as HTMLButtonElement | null);
+  if (!btn) return;
+
   const now = Date.now();
   if (now - lastUiActionAt < 350) return;
   lastUiActionAt = now;
 
-  const btn = target instanceof Element ? target.closest('button') : null;
-  if (!btn) return;
   const label = btn.getAttribute('aria-label') ?? '';
   if (label === t('speedDecreaseAria')) {
     stepSpeed(-STEP);
@@ -285,7 +337,7 @@ function runSpeedUiAction(target: EventTarget | null): void {
 
 /** Keep Instagram from treating overlay clicks as tap-to-pause. */
 function swallowSpeedUiEvent(e: Event): void {
-  if (!active || !isSpeedUiTarget(e.target)) return;
+  if (!active || !isSpeedUiEvent(e)) return;
 
   if (e.type === 'pointerdown' || e.type === 'mousedown' || e.type === 'touchstart') {
     uiVideo = pickActiveVideo();
@@ -299,8 +351,8 @@ function swallowSpeedUiEvent(e: Event): void {
   e.stopPropagation();
   e.stopImmediatePropagation();
 
-  if (e.type === 'pointerup' || e.type === 'click') {
-    runSpeedUiAction(e.target);
+  if (e.type === 'pointerup' || e.type === 'click' || e.type === 'touchend') {
+    runSpeedUiAction(e.target, eventClientPoint(e));
   }
 }
 
