@@ -1,7 +1,8 @@
 const LOCK_ATTR = 'data-mutegram-reel-lock';
 const STYLE_ID = 'mutegram-reel-lock-style';
 const NAV_LABEL_RE =
-  /^(next|previous|prev|next reel|previous reel|go to next|go to previous|próximo|proximo|anterior|avançar|avancar|voltar|siguiente|atrás|atras|suivant|précédent|precedent|avanti|indietro)$/i;
+  /^(next|previous|prev|next reel|previous reel|go to next|go to previous|navigate to (the )?(next|previous) reel|reels navigation controls|próximo|proximo|anterior|avançar|avancar|voltar|navegar para o (próximo|proximo|reel anterior)|siguiente|atrás|atras|navegar al (siguiente|reel anterior)|suivant|précédent|precedent|naviguer vers le (reel suivant|reel précédent|reel precedent)|avanti|indietro)$/i;
+const NAV_TOOLBAR_RE = /reels navigation controls|controles de navega(?:ç|c)(?:ão|ao) (?:dos |de )?reels|controles de navegaci[oó]n de reels/i;
 
 const NAV_KEYS = new Set([
   'ArrowUp',
@@ -28,12 +29,21 @@ function labelOf(el: Element): string {
   ).trim();
 }
 
+function looksLikeReelNavLabel(label: string): boolean {
+  if (!label) return false;
+  if (NAV_LABEL_RE.test(label) || NAV_TOOLBAR_RE.test(label)) return true;
+  const lower = label.toLowerCase();
+  if (/reels?\s+navigation/.test(lower)) return true;
+  return /navigate/.test(lower) && /reel/.test(lower) && /(next|previous|prev)/.test(lower);
+}
+
 function isNavControl(el: Element): boolean {
-  const label = labelOf(el);
-  if (label && NAV_LABEL_RE.test(label)) return true;
-  const parent = el.closest('button, [role="button"]');
-  if (parent && parent !== el) return NAV_LABEL_RE.test(labelOf(parent));
-  return false;
+  if (looksLikeReelNavLabel(labelOf(el))) return true;
+  const parent = el.closest('button, [role="button"], [role="toolbar"]');
+  if (parent && parent !== el && looksLikeReelNavLabel(labelOf(parent))) return true;
+  return Boolean(
+    el.closest('[aria-label="Reels navigation controls"], [role="toolbar"][aria-label*="Reels navigation" i]'),
+  );
 }
 
 function largestVisibleVideo(): HTMLVideoElement | null {
@@ -79,6 +89,9 @@ function reelNavButtons(video: HTMLVideoElement | null): HTMLElement[] {
 
 function isReelViewerOpen(): boolean {
   if (pathLooksLikeReel()) return true;
+  for (const toolbar of document.querySelectorAll('[role="toolbar"][aria-label]')) {
+    if (looksLikeReelNavLabel(labelOf(toolbar))) return true;
+  }
   const video = largestVisibleVideo();
   if (!video) return false;
   return reelNavButtons(video).length > 0;
@@ -105,17 +118,29 @@ function isInnerScroller(target: EventTarget | null): boolean {
   return false;
 }
 
+const HIDDEN_NAV_ATTR = 'data-mutegram-hidden-reel-nav';
+
 function ensureStyle(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const style = document.createElement('style');
-  style.id = STYLE_ID;
+  let style = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
+  if (!style) {
+    style = document.createElement('style');
+    style.id = STYLE_ID;
+    (document.head ?? document.documentElement).appendChild(style);
+  }
   style.textContent = `
+html[${LOCK_ATTR}] [aria-label="Reels navigation controls"],
+html[${LOCK_ATTR}] [role="toolbar"][aria-label*="Reels navigation" i],
+html[${LOCK_ATTR}] [aria-label="Navigate to next reel" i],
+html[${LOCK_ATTR}] [aria-label="Navigate to previous reel" i],
+html[${LOCK_ATTR}] [${HIDDEN_NAV_ATTR}],
 html[${LOCK_ATTR}] button[aria-label="Next" i],
 html[${LOCK_ATTR}] button[aria-label="Previous" i],
 html[${LOCK_ATTR}] button[aria-label="Next reel" i],
 html[${LOCK_ATTR}] button[aria-label="Previous reel" i],
 html[${LOCK_ATTR}] [role="button"][aria-label="Next" i],
 html[${LOCK_ATTR}] [role="button"][aria-label="Previous" i],
+html[${LOCK_ATTR}] [role="button"][aria-label="Next reel" i],
+html[${LOCK_ATTR}] [role="button"][aria-label="Previous reel" i],
 html[${LOCK_ATTR}] button:has(> svg[aria-label="Next" i]),
 html[${LOCK_ATTR}] button:has(> svg[aria-label="Previous" i]),
 html[${LOCK_ATTR}] [role="button"]:has(svg[aria-label="Next" i]),
@@ -124,7 +149,21 @@ html[${LOCK_ATTR}] [role="button"]:has(svg[aria-label="Previous" i]) {
   pointer-events: none !important;
 }
 `;
-  (document.head ?? document.documentElement).appendChild(style);
+}
+
+function markHiddenNav(hidden: boolean): void {
+  if (!hidden) {
+    for (const el of document.querySelectorAll(`[${HIDDEN_NAV_ATTR}]`)) {
+      el.removeAttribute(HIDDEN_NAV_ATTR);
+    }
+    return;
+  }
+  for (const el of document.querySelectorAll<HTMLElement>('[role="toolbar"], button, [role="button"]')) {
+    const label = labelOf(el);
+    if (looksLikeReelNavLabel(label) || (el.getAttribute('role') === 'toolbar' && isNavControl(el))) {
+      el.setAttribute(HIDDEN_NAV_ATTR, '1');
+    }
+  }
 }
 
 function syncLockAttr(): void {
@@ -132,8 +171,10 @@ function syncLockAttr(): void {
   if (on) {
     ensureStyle();
     document.documentElement.setAttribute(LOCK_ATTR, '1');
+    markHiddenNav(true);
   } else {
     document.documentElement.removeAttribute(LOCK_ATTR);
+    markHiddenNav(false);
   }
 }
 
@@ -219,6 +260,7 @@ function stopLock(): void {
     scanTimer = null;
   }
   document.documentElement.removeAttribute(LOCK_ATTR);
+  markHiddenNav(false);
   document.getElementById(STYLE_ID)?.remove();
 }
 
