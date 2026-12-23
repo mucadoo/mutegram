@@ -162,7 +162,9 @@ function ensureStyle(): void {
   justify-content: center;
 }
 #${BAR_ID} .mg-speed-btn:hover,
-#${BAR_ID} .mg-speed-readout:hover {
+#${BAR_ID} .mg-speed-readout:hover,
+#${BAR_ID} .mg-speed-btn.mg-hover,
+#${BAR_ID} .mg-speed-readout.mg-hover {
   background: rgba(255, 255, 255, 0.16);
 }
 #${BAR_ID} .mg-speed-readout {
@@ -307,6 +309,51 @@ function speedButtonAtPoint(point: { x: number; y: number } | null): HTMLButtonE
   return null;
 }
 
+let hoverCursorEl: HTMLElement | null = null;
+let hoverCursorPrev = '';
+
+function restoreHoverCursor(): void {
+  if (!hoverCursorEl) return;
+  hoverCursorEl.style.cursor = hoverCursorPrev;
+  hoverCursorEl = null;
+  hoverCursorPrev = '';
+}
+
+function syncSpeedHover(point: { x: number; y: number } | null): void {
+  const bar = document.getElementById(BAR_ID);
+  const hovered = active && point ? speedButtonAtPoint(point) : null;
+  if (bar) {
+    for (const btn of bar.querySelectorAll('button')) {
+      btn.classList.toggle('mg-hover', btn === hovered);
+    }
+  }
+
+  if (!hovered || !point) {
+    restoreHoverCursor();
+    return;
+  }
+
+  const top = document.elementFromPoint(point.x, point.y);
+  if (!(top instanceof HTMLElement) || isSpeedUiTarget(top)) {
+    restoreHoverCursor();
+    return;
+  }
+  if (hoverCursorEl !== top) {
+    restoreHoverCursor();
+    hoverCursorEl = top;
+    hoverCursorPrev = top.style.cursor;
+  }
+  top.style.cursor = 'pointer';
+}
+
+function onSpeedPointerMove(e: Event): void {
+  syncSpeedHover(eventClientPoint(e));
+}
+
+function clearSpeedHover(): void {
+  syncSpeedHover(null);
+}
+
 function videoWasPlayingForUi(video: HTMLVideoElement): boolean {
   if (!video.paused) return true;
   // Instagram’s fullscreen player can pause on pointerdown before our snapshot.
@@ -373,6 +420,9 @@ function bindSpeedUiListeners(): void {
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) {
     window.addEventListener(type, swallowSpeedUiEvent, true);
   }
+  window.addEventListener('pointermove', onSpeedPointerMove, true);
+  window.addEventListener('mousemove', onSpeedPointerMove, true);
+  document.documentElement.addEventListener('mouseleave', clearSpeedHover);
 }
 
 /** Keep Instagram from treating overlay clicks as tap-to-pause. */
@@ -467,6 +517,7 @@ function rectsOverlap(
 function hideOverlay(): void {
   const bar = document.getElementById(BAR_ID);
   if (bar) bar.style.display = 'none';
+  clearSpeedHover();
 }
 
 function ensurePositioned(el: HTMLElement): void {
@@ -711,6 +762,7 @@ function stopEngine(): void {
   document.getElementById(BEZEL_ID)?.remove();
   document.getElementById(STYLE_ID)?.remove();
   overlayHost = null;
+  clearSpeedHover();
   for (const video of listVideos()) applyRate(video, 1);
 }
 
