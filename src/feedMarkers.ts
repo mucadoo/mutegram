@@ -6,7 +6,33 @@
  */
 
 const FOLLOW_HEADING_RE =
-  /^(suggested\s+for\s+you|suggestions?\s+for\s+you|suggested\s+accounts?|people\s+you\s+may\s+know|sugest[oõ]es?\s+para\s+voc[eê]|sugerido\s+para\s+ti|cuentas?\s+sugeridas?|suggestions?\s+pour\s+vous|consigliat[oi]\s+per\s+te|vorgeschlagen)$/i;
+  /^(suggested\s+for\s+you|suggestions?\s+for\s+you|suggested\s+accounts?|similar\s+accounts?|related\s+accounts?|discover\s+people|people\s+you\s+may\s+know|sugest[oõ]es?\s+para\s+voc[eê]|sugerido\s+para\s+ti|contas?\s+semelhantes?|cuentas?\s+sugeridas?|cuentas?\s+similares?|suggestions?\s+pour\s+vous|comptes?\s+similaires?|consigliat[oi]\s+per\s+te|account\s+simili|vorgeschlagen)$/i;
+
+const PRIVATE_ACCOUNT_RE =
+  /(this account is private|esta conta [eé] privada|esta cuenta es privada|questo account [eè] privato|ce compte est priv[eé]|dieses konto ist privat)/i;
+
+const NO_POSTS_RE =
+  /(no posts yet|nenhuma publica[cç][aã]o|ainda n[aã]o h[aá] publica|a[uú]n no hay publicaciones|nessun post|non ci sono ancora post|aucune publication|pas encore de publication|noch keine beitr)/i;
+
+const PROFILE_RESERVED_PATHS = new Set([
+  'explore',
+  'reels',
+  'reel',
+  'direct',
+  'accounts',
+  'stories',
+  'p',
+  'tv',
+  'about',
+  'legal',
+  'emails',
+  'privacy',
+  'nametag',
+  'session',
+  'challenge',
+  'directory',
+  'web',
+]);
 
 const MUTED_HEADING_RE =
   /^(muted(\s+accounts?)?|contas?\s+silenciadas?|cuentas?\s+silenciadas?|comptes?\s+en\s+sourdine|account\s+disattivat[ie]?|stummgeschaltet(e\s+konten)?)$/i;
@@ -275,11 +301,42 @@ function markReelsNav(root: ParentNode): void {
   }
 }
 
+function isProfilePath(): boolean {
+  const parts = location.pathname.split('/').filter(Boolean);
+  if (parts.length === 0) return false;
+  if (PROFILE_RESERVED_PATHS.has(parts[0].toLowerCase())) return false;
+  return /^[A-Za-z0-9._]+$/.test(parts[0]);
+}
+
+function containsProfileNotice(el: Element): boolean {
+  const text = textOf(el);
+  return PRIVATE_ACCOUNT_RE.test(text) || NO_POSTS_RE.test(text);
+}
+
+function climbProfileSuggestionBlock(start: HTMLElement): HTMLElement | null {
+  let best: HTMLElement | null = null;
+  let node: HTMLElement | null = start;
+  for (let i = 0; i < 14 && node; i++) {
+    if (node.matches('main, body, html, [role="main"]')) break;
+    if (node.querySelector('article, header')) break;
+    if (containsProfileNotice(node)) break;
+    const profiles = profileLinkCount(node);
+    if (profiles >= 2 && profiles <= MAX_SUGGESTION_PROFILE_LINKS) best = node;
+    node = node.parentElement;
+  }
+  return best;
+}
+
 function markFollowSuggestions(root: ParentNode): void {
   if (!options.followSuggestions) return;
 
   for (const link of root.querySelectorAll('a[href="/explore/people/"], a[href^="/explore/people"]')) {
     if (!(link instanceof HTMLElement)) continue;
+    if (isProfilePath() && link.closest('main, [role="main"]')) {
+      const block = climbProfileSuggestionBlock(link);
+      if (block) mark(block, 'data-mutegram-follow-suggestions');
+      continue;
+    }
     let node: HTMLElement | null = link;
     for (let i = 0; i < 10 && node?.parentElement; i++) {
       node = node.parentElement;
@@ -294,10 +351,19 @@ function markFollowSuggestions(root: ParentNode): void {
 
   for (const leaf of root.querySelectorAll('span, h2, h3, div, a')) {
     if (!(leaf instanceof HTMLElement)) continue;
-    if (leaf.children.length > 0) continue;
     const t = textOf(leaf);
     if (!t || t.length > 40) continue;
     if (!FOLLOW_HEADING_RE.test(t)) continue;
+    // Nested Instagram headings wrap the label in inner spans.
+    if (leaf.children.length > 0 && leaf.querySelector('svg, img, a, button')) continue;
+
+    if (isProfilePath() && leaf.closest('main, [role="main"]')) {
+      const block = climbProfileSuggestionBlock(leaf);
+      if (block) mark(block, 'data-mutegram-follow-suggestions');
+      continue;
+    }
+
+    if (leaf.children.length > 0) continue;
 
     let node: HTMLElement | null = leaf;
     for (let i = 0; i < 12 && node?.parentElement; i++) {
@@ -315,6 +381,21 @@ function markFollowSuggestions(root: ParentNode): void {
       }
       node = parentEl;
     }
+  }
+
+  // Private / empty profiles often show a suggestion carousel under the notice,
+  // sometimes without the usual sidebar “See all” link.
+  if (!isProfilePath()) return;
+  const main = document.querySelector('main, [role="main"]');
+  if (!(main instanceof HTMLElement) || !containsProfileNotice(main)) return;
+
+  for (const btn of main.querySelectorAll('button, [role="button"]')) {
+    if (!(btn instanceof HTMLElement)) continue;
+    const label = textOf(btn);
+    if (!/^(follow|seguir|suivre|segui)$/i.test(label)) continue;
+    if (btn.closest('header')) continue;
+    const block = climbProfileSuggestionBlock(btn);
+    if (block) mark(block, 'data-mutegram-follow-suggestions');
   }
 }
 

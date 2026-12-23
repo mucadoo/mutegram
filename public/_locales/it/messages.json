@@ -45,7 +45,7 @@
     "message": "Nascondi suggerimenti di follow"
   },
   "feature_followSuggestions_description": {
-    "message": "Nasconde “Consigliati per te” nella barra laterale e nel feed"
+    "message": "Nasconde “Consigliati per te” nella barra laterale, nel feed e sui profili privati o senza post"
   },
   "languageLabel": {
     "message": "Lingua"

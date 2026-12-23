@@ -45,7 +45,7 @@
     "message": "Masquer les suggestions de suivi"
   },
   "feature_followSuggestions_description": {
-    "message": "Masque « Suggestions pour vous » dans la barre latérale et le fil"
+    "message": "Masque « Suggestions pour vous » dans la barre latérale, le fil et sur les profils privés ou sans publications"
   },
   "languageLabel": {
     "message": "Langue"

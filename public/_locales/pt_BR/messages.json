@@ -45,7 +45,7 @@
     "message": "Ocultar sugestões de seguir"
   },
   "feature_followSuggestions_description": {
-    "message": "Oculta “Sugestões para você” na barra lateral e no feed"
+    "message": "Oculta “Sugestões para você” na barra lateral, no feed e em perfis privados ou sem posts"
   },
   "languageLabel": {
     "message": "Idioma"

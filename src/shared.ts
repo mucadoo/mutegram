@@ -23,7 +23,8 @@ export const FEATURES = {
   },
   followSuggestions: {
     label: 'Hide follow suggestions',
-    description: 'Hide “Suggested for you” accounts in the sidebar and feed',
+    description:
+      'Hide “Suggested for you” accounts in the sidebar, feed, and on private or empty profiles',
     category: 'feed',
   },
   allStories: {

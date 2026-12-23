@@ -45,7 +45,7 @@
     "message": "Hide follow suggestions"
   },
   "feature_followSuggestions_description": {
-    "message": "Hide “Suggested for you” accounts in the sidebar and feed"
+    "message": "Hide “Suggested for you” accounts in the sidebar, feed, and on private or empty profiles"
   },
   "languageLabel": {
     "message": "Language"

@@ -29,7 +29,7 @@ Instagram pushes the Reels doomscroll surface, “Suggested for you” follow ca
 - **Hide Also from Meta** — the Also from Meta sidebar entry
 - **Hide Search button** — Search entry in the sidebar and navigation
 - **Hide search suggestions** — Recent and suggested accounts when Search opens, until you type
-- **Hide follow suggestions** — sidebar / in-feed “Suggested for you” account blocks
+- **Hide follow suggestions** — sidebar / in-feed “Suggested for you” accounts, including suggestions on private or empty profiles
 - **Hide muted stories** — the Muted accounts section at the end of the Stories tray
 - **Video speed controls** — − / speed / + overlay on feed videos and Reels; remembers the last speed across videos
 - **Lock reel scrolling** — when you open a Reel, stay on that video (hides next/previous arrows; blocks wheel, arrow keys, Page Up/Down)
