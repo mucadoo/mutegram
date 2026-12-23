@@ -114,7 +114,7 @@
     "message": "Nascondi suggerimenti di ricerca"
   },
   "feature_searchSuggestions_description": {
-    "message": "Quando apri Cerca, nasconde gli account suggeriti finché non digiti. Le ricerche recenti restano visibili"
+    "message": "Quando apri Cerca, nasconde post e account suggeriti finché non digiti. Le ricerche recenti restano visibili"
   },
   "feature_mutedStories_label": {
     "message": "Nascondi storie silenziate"

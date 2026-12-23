@@ -1,5 +1,6 @@
 /**
- * Hide Instagram Search-panel suggested accounts while the query is empty.
+ * Hide Instagram Search-panel suggestions while the query is empty:
+ * suggested accounts and the explore/search post grid.
  * Recent searches stay visible. Typed results stay visible.
  */
 
@@ -203,28 +204,54 @@ function markIdlePanelSuggestions(input: HTMLInputElement): void {
   }
 }
 
-function markExploreGrid(input: HTMLInputElement | null): void {
-  if (!isSearchPath()) return;
-  const main = document.querySelector('main, [role="main"]');
-  if (!(main instanceof HTMLElement)) return;
+function postLinkCount(root: ParentNode): number {
+  return root.querySelectorAll('a[href*="/p/"], a[href*="/reel/"]').length;
+}
 
-  const posts = main.querySelectorAll('a[href*="/p/"], a[href*="/reel/"]');
-  if (posts.length < 2) return;
+function isPageRoot(el: HTMLElement): boolean {
+  return el.matches('html, body, main, [role="main"]');
+}
 
-  let grid: HTMLElement | null = posts[0] instanceof HTMLElement ? posts[0] : null;
-  for (let i = 0; i < 12 && grid?.parentElement; i++) {
-    const parent = grid.parentElement;
-    if (parent.matches('html, body, main, [role="main"]')) break;
-    if (input && parent.contains(input)) break;
-    const count = parent.querySelectorAll('a[href*="/p/"], a[href*="/reel/"]').length;
-    if (count >= 2) {
-      grid = parent;
-      continue;
+function findExploreGridRoot(input: HTMLInputElement | null): HTMLElement | null {
+  if (input) {
+    const panel = findSearchPanel(input);
+    if (panel) return panel;
+    let el: HTMLElement | null = input.parentElement;
+    for (let i = 0; i < 12 && el; i++) {
+      if (isPageRoot(el) || el.matches('html, body')) return el;
+      if (postLinkCount(el) >= 2) return el;
+      el = el.parentElement;
     }
-    break;
+    return input.parentElement;
   }
-  if (grid && !(input && grid.contains(input))) {
-    mark(grid, EXPLORE_GRID_ATTR);
+  if (!isSearchPath()) return null;
+  const main = document.querySelector('main, [role="main"]');
+  return main instanceof HTMLElement ? main : null;
+}
+
+function markExploreGrid(input: HTMLInputElement | null): void {
+  const root = findExploreGridRoot(input);
+  if (!root) return;
+
+  const first = root.querySelector('a[href*="/p/"], a[href*="/reel/"]');
+  if (!(first instanceof HTMLElement) || postLinkCount(root) < 2) return;
+
+  let best: HTMLElement | null = null;
+  let node: HTMLElement | null = first;
+  for (let i = 0; i < 16 && node; i++) {
+    if (input && node.contains(input)) break;
+    if (node.matches('html, body')) break;
+    if (postLinkCount(node) >= 2 && !isPageRoot(node)) best = node;
+    if (node === root) break;
+    const parentEl: HTMLElement | null = node.parentElement;
+    if (!parentEl) break;
+    if (input && parentEl.contains(input)) break;
+    if (isPageRoot(parentEl) && parentEl !== root) break;
+    node = parentEl;
+  }
+
+  if (best && !(input && best.contains(input))) {
+    mark(best, EXPLORE_GRID_ATTR);
   }
 }
 
@@ -241,8 +268,9 @@ function scan(): void {
 
   for (const input of inputs) {
     markIdlePanelSuggestions(input);
+    markExploreGrid(input);
   }
-  markExploreGrid(inputs[0] ?? null);
+  if (inputs.length === 0) markExploreGrid(null);
 }
 
 function scheduleScan(): void {

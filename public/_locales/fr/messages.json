@@ -114,7 +114,7 @@
     "message": "Masquer les suggestions de recherche"
   },
   "feature_searchSuggestions_description": {
-    "message": "À l’ouverture de Recherche, masque les comptes suggérés jusqu’à la saisie. Les recherches récentes restent visibles"
+    "message": "À l’ouverture de Recherche, masque les publications et comptes suggérés jusqu’à la saisie. Les recherches récentes restent visibles"
   },
   "feature_mutedStories_label": {
     "message": "Masquer les stories en sourdine"
