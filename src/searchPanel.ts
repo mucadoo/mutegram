@@ -1,6 +1,6 @@
 /**
- * Hide Instagram Search-panel suggestions (Recent + suggested accounts)
- * while the query is empty. Typed results stay visible.
+ * Hide Instagram Search-panel suggested accounts while the query is empty.
+ * Recent searches stay visible. Typed results stay visible.
  */
 
 const SEARCH_SUGGEST_ATTR = 'data-mutegram-search-suggestions';
@@ -30,7 +30,10 @@ const CLEAR_ALL_RE =
 const NO_RECENT_RE =
   /^(no recent searches\.?|nenhuma pesquisa recente\.?|no hay búsquedas recientes\.?|aucune recherche récente\.?|nessuna ricerca recente\.?)$/i;
 const SUGGESTED_HEADING_RE =
-  /^(suggested|suggested for you|see all|sugest[oõ]es|sugeridos|suggestions|consigliati)$/i;
+  /^(suggested|suggested for you|suggested accounts|sugest[oõ]es|sugeridos|suggestions|consigliati)$/i;
+const FOLLOW_LABEL_RE = /^(follow|seguir|suivre|segui)$/i;
+const DISMISS_RECENT_RE =
+  /^(remove|delete|clear|dismiss|remover|excluir|eliminar|borrar|retirer|supprimer|rimuovi|löschen)$/i;
 
 type SearchPanelOptions = {
   enabled: boolean;
@@ -87,22 +90,6 @@ function mark(el: HTMLElement, attr: string): void {
   el.setAttribute(attr, '1');
 }
 
-function climbUntilInput(start: HTMLElement, input: HTMLInputElement | null): HTMLElement {
-  let node = start;
-  for (let i = 0; i < 10 && node.parentElement; i++) {
-    const parent = node.parentElement;
-    if (parent.matches('html, body, main, [role="main"]')) break;
-    if (input && parent.contains(input)) break;
-    if (parent.querySelector('article')) break;
-    node = parent;
-  }
-  return node;
-}
-
-function markHeadingBlock(heading: HTMLElement, input: HTMLInputElement | null): void {
-  mark(climbUntilInput(heading, input), SEARCH_SUGGEST_ATTR);
-}
-
 function findSearchPanel(input: HTMLInputElement): HTMLElement | null {
   let panel: HTMLElement | null = input.parentElement;
   let best: HTMLElement | null = null;
@@ -127,31 +114,92 @@ function findSearchPanel(input: HTMLInputElement): HTMLElement | null {
   return best;
 }
 
+function isHeading(el: HTMLElement, re: RegExp): boolean {
+  if (el.children.length > 2) return false;
+  const text = textOf(el);
+  return Boolean(text) && text.length <= 40 && re.test(text);
+}
+
+function findPanelHeading(panel: HTMLElement, re: RegExp): HTMLElement | null {
+  for (const el of panel.querySelectorAll('span, h1, h2, h3, div, a, button')) {
+    if (!(el instanceof HTMLElement)) continue;
+    if (isHeading(el, re)) return el;
+  }
+  return null;
+}
+
+function isAfter(anchor: HTMLElement, node: Node): boolean {
+  return Boolean(anchor.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
+function isRecentNode(node: HTMLElement, recent: HTMLElement | null, suggested: HTMLElement | null): boolean {
+  if (!recent) return false;
+  if (node === recent || recent.contains(node) || node.contains(recent)) return true;
+  if (!isAfter(recent, node)) return false;
+  if (suggested && (node === suggested || suggested.contains(node) || isAfter(suggested, node))) {
+    return false;
+  }
+  return true;
+}
+
+function hasDismissControl(el: HTMLElement): boolean {
+  for (const btn of el.querySelectorAll('button, [role="button"], svg[aria-label]')) {
+    const label = (
+      btn.getAttribute('aria-label') ||
+      (btn instanceof HTMLElement ? textOf(btn) : '') ||
+      ''
+    ).trim();
+    if (DISMISS_RECENT_RE.test(label)) return true;
+  }
+  return false;
+}
+
+function markSuggestedBlock(start: HTMLElement, input: HTMLInputElement, recent: HTMLElement | null): void {
+  let node = start;
+  for (let i = 0; i < 10 && node.parentElement; i++) {
+    const parent = node.parentElement;
+    if (parent.matches('html, body, main, [role="main"]')) break;
+    if (parent.contains(input)) break;
+    if (recent && parent.contains(recent)) break;
+    node = parent;
+  }
+  if (!node.contains(input) && !(recent && node.contains(recent))) {
+    mark(node, SEARCH_SUGGEST_ATTR);
+  }
+}
+
 function markIdlePanelSuggestions(input: HTMLInputElement): void {
   const panel = findSearchPanel(input);
-  if (panel) {
-    for (const child of Array.from(panel.children)) {
-      if (!(child instanceof HTMLElement)) continue;
-      if (child.contains(input)) continue;
-      mark(child, SEARCH_SUGGEST_ATTR);
-    }
+  const scope: HTMLElement = panel ?? input.parentElement ?? document.body;
+  const recent = findPanelHeading(scope, RECENT_HEADING_RE) || findPanelHeading(scope, CLEAR_ALL_RE);
+  const suggested = findPanelHeading(scope, SUGGESTED_HEADING_RE);
+
+  if (suggested && !suggested.contains(input)) {
+    markSuggestedBlock(suggested, input, recent);
   }
 
-  const scope: ParentNode = panel ?? input.parentElement ?? document;
-  for (const leaf of scope.querySelectorAll('span, h1, h2, h3, div, a, button')) {
-    if (!(leaf instanceof HTMLElement)) continue;
-    if (leaf.children.length > 2) continue;
-    const text = textOf(leaf);
-    if (!text || text.length > 40) continue;
-    if (
-      RECENT_HEADING_RE.test(text) ||
-      CLEAR_ALL_RE.test(text) ||
-      NO_RECENT_RE.test(text) ||
-      SUGGESTED_HEADING_RE.test(text)
-    ) {
-      if (leaf.contains(input)) continue;
-      markHeadingBlock(leaf, input);
+  for (const btn of scope.querySelectorAll('button, [role="button"]')) {
+    if (!(btn instanceof HTMLElement)) continue;
+    if (!FOLLOW_LABEL_RE.test(textOf(btn))) continue;
+    if (isRecentNode(btn, recent, suggested)) continue;
+    let row: HTMLElement = btn;
+    for (let i = 0; i < 8 && row.parentElement; i++) {
+      const parent = row.parentElement;
+      if (parent.contains(input)) break;
+      if (recent && parent.contains(recent)) break;
+      row = parent;
     }
+    if (row.contains(input)) continue;
+    if (recent && row.contains(recent)) continue;
+    if (hasDismissControl(row) && isRecentNode(row, recent, suggested)) continue;
+    mark(row, SEARCH_SUGGEST_ATTR);
+  }
+
+  for (const leaf of scope.querySelectorAll('span, h1, h2, h3, div')) {
+    if (!(leaf instanceof HTMLElement)) continue;
+    if (!isHeading(leaf, SUGGESTED_HEADING_RE)) continue;
+    if (leaf.contains(input)) continue;
+    markSuggestedBlock(leaf, input, recent);
   }
 }
 

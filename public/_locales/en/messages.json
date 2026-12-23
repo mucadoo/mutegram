@@ -114,7 +114,7 @@
     "message": "Hide search suggestions"
   },
   "feature_searchSuggestions_description": {
-    "message": "When Search opens, hide Recent and suggested accounts until you type a query"
+    "message": "When Search opens, hide suggested accounts until you type a query. Recent searches stay visible"
   },
   "feature_mutedStories_label": {
     "message": "Hide muted stories"

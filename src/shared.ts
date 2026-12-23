@@ -66,7 +66,7 @@ export const FEATURES = {
   },
   searchSuggestions: {
     label: 'Hide search suggestions',
-    description: 'When Search opens, hide Recent and suggested accounts until you type a query',
+    description: 'When Search opens, hide suggested accounts until you type a query. Recent searches stay visible',
     category: 'nav',
   },
   feedSwitch: {

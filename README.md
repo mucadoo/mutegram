@@ -28,7 +28,7 @@ Instagram pushes the Reels doomscroll surface, “Suggested for you” follow ca
 - **Hide unread badges** — Messages/Notifications count badges and the (N) tab title count
 - **Hide Also from Meta** — the Also from Meta sidebar entry
 - **Hide Search button** — Search entry in the sidebar and navigation
-- **Hide search suggestions** — Recent and suggested accounts when Search opens, until you type
+- **Hide search suggestions** — suggested accounts when Search opens, until you type; Recent searches stay visible
 - **Hide follow suggestions** — sidebar / in-feed “Suggested for you” accounts, including suggestions on private or empty profiles
 - **Hide muted stories** — the Muted accounts section at the end of the Stories tray
 - **Video speed controls** — − / speed / + overlay on feed videos and Reels; remembers the last speed across videos

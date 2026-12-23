@@ -114,7 +114,7 @@
     "message": "Ocultar sugestões da pesquisa"
   },
   "feature_searchSuggestions_description": {
-    "message": "Ao abrir a Pesquisa, oculta Recentes e contas sugeridas até você digitar"
+    "message": "Ao abrir a Pesquisa, oculta contas sugeridas até você digitar. As pesquisas recentes continuam visíveis"
   },
   "feature_mutedStories_label": {
     "message": "Ocultar stories silenciados"
