@@ -29,7 +29,12 @@ let scanTimer: number | null = null;
 let lastUiActionAt = 0;
 let uiVideo: HTMLVideoElement | null = null;
 let uiVideoWasPaused = true;
+let uiGuardUntil = 0;
+let uiListenersBound = false;
 let trackedVideo: HTMLVideoElement | null = null;
+const lastPauseAt = new WeakMap<HTMLVideoElement, number>();
+const UI_GUARD_MS = 700;
+const RECENT_PAUSE_MS = 80;
 let cachedTagged: HTMLElement | null = null;
 let cachedTaggedVideo: HTMLVideoElement | null = null;
 let cachedTaggedAt = 0;
@@ -302,13 +307,40 @@ function speedButtonAtPoint(point: { x: number; y: number } | null): HTMLButtonE
   return null;
 }
 
-function resumeIfUiPausedVideo(): void {
+function videoWasPlayingForUi(video: HTMLVideoElement): boolean {
+  if (!video.paused) return true;
+  // Instagram’s fullscreen player can pause on pointerdown before our snapshot.
+  const pausedAt = lastPauseAt.get(video) ?? 0;
+  return pausedAt > 0 && Date.now() - pausedAt <= RECENT_PAUSE_MS;
+}
+
+function uiTargetVideo(): HTMLVideoElement | null {
+  const video =
+    trackedVideo?.isConnected && visibleArea(trackedVideo) > 0 ? trackedVideo : pickActiveVideo();
+  if (video) bindVideo(video);
+  return video;
+}
+
+function tryResumeUiVideo(): void {
   const video = uiVideo;
-  if (!video || uiVideoWasPaused) return;
-  window.setTimeout(() => {
-    if (!video.paused) return;
-    void video.play().catch(() => {});
-  }, 0);
+  if (!active || !video || uiVideoWasPaused || Date.now() > uiGuardUntil) return;
+  if (!video.paused) return;
+  void video.play().catch(() => {});
+}
+
+function resumeIfUiPausedVideo(): void {
+  tryResumeUiVideo();
+  window.setTimeout(tryResumeUiVideo, 0);
+  window.setTimeout(tryResumeUiVideo, 50);
+  window.setTimeout(tryResumeUiVideo, 160);
+  window.setTimeout(tryResumeUiVideo, 320);
+}
+
+function onVideoPauseForUi(ev: Event): void {
+  const video = ev.currentTarget;
+  if (!(video instanceof HTMLVideoElement)) return;
+  lastPauseAt.set(video, Date.now());
+  if (video === uiVideo) tryResumeUiVideo();
 }
 
 function runSpeedUiAction(target: EventTarget | null, point: { x: number; y: number } | null): void {
@@ -335,13 +367,22 @@ function runSpeedUiAction(target: EventTarget | null, point: { x: number; y: num
   resumeIfUiPausedVideo();
 }
 
+function bindSpeedUiListeners(): void {
+  if (uiListenersBound) return;
+  uiListenersBound = true;
+  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) {
+    window.addEventListener(type, swallowSpeedUiEvent, true);
+  }
+}
+
 /** Keep Instagram from treating overlay clicks as tap-to-pause. */
 function swallowSpeedUiEvent(e: Event): void {
   if (!active || !isSpeedUiEvent(e)) return;
 
   if (e.type === 'pointerdown' || e.type === 'mousedown' || e.type === 'touchstart') {
-    uiVideo = pickActiveVideo();
-    uiVideoWasPaused = uiVideo?.paused ?? true;
+    uiVideo = uiTargetVideo();
+    uiVideoWasPaused = uiVideo ? !videoWasPlayingForUi(uiVideo) : true;
+    uiGuardUntil = Date.now() + UI_GUARD_MS;
   }
 
   // Do not preventDefault on pointerdown — that can cancel the following click.
@@ -353,6 +394,7 @@ function swallowSpeedUiEvent(e: Event): void {
 
   if (e.type === 'pointerup' || e.type === 'click' || e.type === 'touchend') {
     runSpeedUiAction(e.target, eventClientPoint(e));
+    resumeIfUiPausedVideo();
   }
 }
 
@@ -588,6 +630,7 @@ function bindVideo(video: HTMLVideoElement): void {
   video.addEventListener('play', onVideoEvent);
   video.addEventListener('playing', onVideoEvent);
   video.addEventListener('ratechange', onVideoEvent);
+  video.addEventListener('pause', onVideoPauseForUi);
 }
 
 function scanVideos(): void {
@@ -641,9 +684,7 @@ function startEngine(target: number): void {
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('resize', scheduleScan);
   window.addEventListener('scroll', scheduleScan, true);
-  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) {
-    window.addEventListener(type, swallowSpeedUiEvent, true);
-  }
+  bindSpeedUiListeners();
   scanVideos();
 }
 
@@ -656,9 +697,8 @@ function stopEngine(): void {
   trackedVideo = null;
   cachedTagged = null;
   cachedTaggedVideo = null;
-  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) {
-    window.removeEventListener(type, swallowSpeedUiEvent, true);
-  }
+  uiGuardUntil = 0;
+  uiVideo = null;
   if (scanTimer !== null) {
     window.clearTimeout(scanTimer);
     scanTimer = null;
@@ -705,3 +745,7 @@ export function configureSpeedControl(config: SpeedConfig): void {
   }
   if (!active && wasActive) stopEngine();
 }
+
+// Bind at document_start so speed-bar clicks are swallowed before Instagram’s
+// fullscreen tap-to-pause handlers register.
+bindSpeedUiListeners();
