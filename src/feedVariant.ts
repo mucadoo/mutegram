@@ -41,9 +41,16 @@ let options: FeedVariantOptions = {
 };
 let navigating = false;
 let mountObserver: MutationObserver | null = null;
+let labelObserver: MutationObserver | null = null;
+let labelObservedRoot: Element | null = null;
 let clickBound = false;
+let resizeBound = false;
+let sidebarPointerRoot: HTMLElement | null = null;
 let applyingDom = false;
 let mountScheduled = false;
+let labelFollowUntil = 0;
+let selectedTypeClass = '';
+let unselectedTypeClass = '';
 
 function isHomePath(): boolean {
   const path = location.pathname.replace(/\/+$/, '') || '/';
@@ -293,6 +300,226 @@ function setElementLabelText(el: HTMLElement, text: string): void {
   }
 }
 
+/** Instagram animates this wrapper’s inline display/opacity/transform on expand. */
+function findLabelWrap(root: HTMLElement): HTMLElement | null {
+  const host =
+    (root.matches('a[href], [role="button"]')
+      ? root
+      : (root.querySelector('a[href], [role="button"]') as HTMLElement | null)) || root;
+  const pad = host.querySelector(':scope > div');
+  if (!(pad instanceof HTMLElement)) return null;
+  for (const child of Array.from(pad.children)) {
+    if (!(child instanceof HTMLElement)) continue;
+    if (child.querySelector('svg, img, canvas')) continue;
+    return child;
+  }
+  return null;
+}
+
+function findNativeNavLink(hrefs: string[]): HTMLAnchorElement | null {
+  for (const href of hrefs) {
+    const link =
+      (document.querySelector(`a[href="${href}"]`) as HTMLAnchorElement | null) ||
+      (document.querySelector(`a[href^="${href}"]`) as HTMLAnchorElement | null);
+    if (!link || link.closest(`[${NAV_ATTR}]`)) continue;
+    if (link.closest('article, main[role="main"]')) continue;
+    return link;
+  }
+  return null;
+}
+
+function nativeSidebarLinks(): HTMLAnchorElement[] {
+  const links: HTMLAnchorElement[] = [];
+  const home = findHomeLink();
+  if (home) links.push(home);
+  for (const hrefs of [
+    ['/reels/', '/reels'],
+    ['/explore/', '/explore'],
+    ['/direct/inbox/', '/direct/inbox'],
+  ]) {
+    const link = findNativeNavLink(hrefs);
+    if (link && !links.includes(link)) links.push(link);
+  }
+  return links;
+}
+
+function findReferenceLabelWrap(): HTMLElement | null {
+  for (const link of nativeSidebarLinks()) {
+    const wrap = findLabelWrap(link);
+    if (wrap) return wrap;
+  }
+  return null;
+}
+
+function labelTextHost(wrap: HTMLElement): HTMLElement | null {
+  return (
+    (wrap.querySelector('span[dir="auto"]') as HTMLElement | null) ||
+    (wrap.querySelector('span') as HTMLElement | null)
+  );
+}
+
+function copyAttr(target: Element, source: Element, name: string): void {
+  const next = source.getAttribute(name);
+  if (next == null) {
+    if (target.hasAttribute(name)) target.removeAttribute(name);
+    return;
+  }
+  if (target.getAttribute(name) !== next) target.setAttribute(name, next);
+}
+
+function isLinkSelected(link: HTMLAnchorElement | null): boolean {
+  if (!link) return false;
+  return link.getAttribute('aria-current') === 'page' || Boolean(link.querySelector('[aria-selected="true"]'));
+}
+
+function rememberTypography(): void {
+  for (const link of nativeSidebarLinks()) {
+    const wrap = findLabelWrap(link);
+    const host = wrap ? labelTextHost(wrap) : null;
+    if (!host?.className) continue;
+    if (isLinkSelected(link)) selectedTypeClass = host.className;
+    else unselectedTypeClass = host.className;
+  }
+}
+
+function findTypographyTemplate(selected: boolean): HTMLElement | null {
+  rememberTypography();
+  const links = nativeSidebarLinks();
+  const match = links.find((link) => isLinkSelected(link) === selected);
+  if (match) {
+    const wrap = findLabelWrap(match);
+    return wrap ? labelTextHost(wrap) : null;
+  }
+  return null;
+}
+
+function syncCloneLabel(row: HTMLElement, refWrap: HTMLElement): void {
+  const wrap = findLabelWrap(row);
+  if (!wrap) return;
+
+  if (wrap.className !== refWrap.className) wrap.className = refWrap.className;
+  copyAttr(wrap, refWrap, 'style');
+
+  const variant = row.getAttribute(NAV_ATTR) as FeedVariant;
+  const link = row.matches('a[href]')
+    ? (row as HTMLAnchorElement)
+    : (row.querySelector('a[href]') as HTMLAnchorElement | null);
+  const selected = variant === activeVariant() && isHomePath();
+  const typeHost = findTypographyTemplate(selected);
+  const cachedClass = selected ? selectedTypeClass : unselectedTypeClass;
+  const cloneHost = labelTextHost(wrap);
+  const nextClass = typeHost?.className || cachedClass;
+  if (cloneHost && nextClass && cloneHost.className !== nextClass) {
+    cloneHost.className = nextClass;
+  }
+
+  const text = labelFor(variant);
+  const stamped = row.querySelector('[data-mutegram-feed-label]');
+  const leaf =
+    stamped instanceof HTMLElement
+      ? stamped
+      : cloneHost?.querySelector('span') instanceof HTMLElement
+        ? (cloneHost.querySelector('span') as HTMLElement)
+        : cloneHost;
+  if (leaf && (leaf.textContent || '').trim() !== text) setElementLabelText(leaf, text);
+  if (leaf && !leaf.hasAttribute('data-mutegram-feed-label')) {
+    leaf.setAttribute('data-mutegram-feed-label', '1');
+  }
+
+  const nativeSelected = selected
+    ? nativeSidebarLinks().find((item) => isLinkSelected(item))
+    : nativeSidebarLinks().find((item) => !isLinkSelected(item));
+  const nativeIcon = nativeSelected?.querySelector('[aria-selected]');
+  const cloneIcon = link?.querySelector('[aria-selected]');
+  if (nativeIcon && cloneIcon) {
+    copyAttr(cloneIcon, nativeIcon, 'aria-selected');
+  }
+}
+
+/** Keep cloned Following/Favorites labels in the same expand/collapse state as Home. */
+function syncFeedNavLabels(): void {
+  const refWrap = findReferenceLabelWrap();
+  if (!refWrap) return;
+  for (const row of document.querySelectorAll(`[${NAV_ATTR}]`)) {
+    if (row instanceof HTMLElement) syncCloneLabel(row, refWrap);
+  }
+}
+
+function followNativeLabelAnimation(): void {
+  labelFollowUntil = performance.now() + 480;
+  const tick = (): void => {
+    if (!options.feedSwitch) return;
+    syncFeedNavLabels();
+    if (performance.now() < labelFollowUntil) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function sidebarRoot(): HTMLElement | null {
+  const home = findHomeLink();
+  if (!home) return null;
+  return (
+    (home.closest('nav, [role="navigation"]') as HTMLElement | null) ||
+    (findHomeRow(home).parentElement as HTMLElement | null)
+  );
+}
+
+function unbindSidebarPointer(): void {
+  if (!sidebarPointerRoot) return;
+  sidebarPointerRoot.removeEventListener('pointerenter', followNativeLabelAnimation);
+  sidebarPointerRoot.removeEventListener('pointerleave', followNativeLabelAnimation);
+  sidebarPointerRoot = null;
+}
+
+function stopLabelSync(): void {
+  labelObserver?.disconnect();
+  labelObserver = null;
+  labelObservedRoot = null;
+  unbindSidebarPointer();
+}
+
+function ensureLabelSync(): void {
+  if (!options.feedSwitch) {
+    stopLabelSync();
+    return;
+  }
+
+  const root = sidebarRoot();
+  if (root && root !== labelObservedRoot) {
+    labelObserver?.disconnect();
+    labelObservedRoot = root;
+    labelObserver = new MutationObserver((records) => {
+      if (!options.feedSwitch || applyingDom) return;
+      const nativeChange = records.some((record) => {
+        const target = record.target;
+        return !(target instanceof Element && target.closest(`[${NAV_ATTR}]`));
+      });
+      if (nativeChange) syncFeedNavLabels();
+    });
+    labelObserver.observe(root, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ['style', 'class', 'aria-current', 'aria-selected'],
+    });
+  }
+
+  if (root && sidebarPointerRoot !== root) {
+    unbindSidebarPointer();
+    sidebarPointerRoot = root;
+    root.addEventListener('pointerenter', followNativeLabelAnimation);
+    root.addEventListener('pointerleave', followNativeLabelAnimation);
+  }
+
+  if (!resizeBound) {
+    resizeBound = true;
+    window.addEventListener('resize', () => {
+      if (options.feedSwitch) followNativeLabelAnimation();
+    });
+  }
+
+  syncFeedNavLabels();
+}
+
 function ensureVisibleLabel(root: HTMLElement, text: string): void {
   // Already stamped — only refresh text (never append again).
   const stamped = root.querySelector('[data-mutegram-feed-label]') as HTMLElement | null;
@@ -476,8 +703,8 @@ function refreshNavState(): void {
     if (link.getAttribute('aria-current') !== current) {
       link.setAttribute('aria-current', current);
     }
-    // Labels are set once at mount — do not rewrite DOM here (observer loop).
   }
+  syncFeedNavLabels();
 }
 
 function patchFeedEntryHrefs(): void {
@@ -500,6 +727,7 @@ function removeButtons(disconnectObserver = true): void {
 function stopMountObserver(): void {
   mountObserver?.disconnect();
   mountObserver = null;
+  stopLabelSync();
 }
 
 function scheduleMountCheck(): void {
@@ -515,6 +743,7 @@ function scheduleMountCheck(): void {
     }
     patchFeedEntryHrefs();
     refreshNavState();
+    ensureLabelSync();
   });
 }
 
@@ -569,6 +798,7 @@ function mountButtons(): void {
     patchFeedEntryHrefs();
     refreshNavState();
     ensureMountObserver();
+    ensureLabelSync();
     return;
   }
 
@@ -587,6 +817,7 @@ function mountButtons(): void {
     applyingDom = false;
   }
   ensureMountObserver();
+  ensureLabelSync();
 }
 
 function onDocumentClick(event: MouseEvent): void {
@@ -612,6 +843,7 @@ function ensureClickInterceptor(): void {
 
 function teardown(): void {
   removeButtons();
+  stopLabelSync();
 }
 
 function sync(): void {
