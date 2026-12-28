@@ -73,7 +73,7 @@ export const FEATURES = {
   notes: {
     label: 'Notes on web',
     description:
-      'Show Notes in Messages and profiles, post to mutuals or Close Friends, like, reply, and mute notes',
+      'Add like, reply, and mute notes on Instagram’s existing web Notes',
     category: 'nav',
   },
   feedSwitch: {
