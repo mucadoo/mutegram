@@ -480,3 +480,18 @@ export function profileUserIdFromPage(): string {
     /instagram:\/\/user\?id=(\d+)/,
   ]);
 }
+
+export async function fetchUserIdByUsername(username: string): Promise<string> {
+  const name = username.trim();
+  if (!name) return '';
+  try {
+    const body = await apiGet(
+      `/api/v1/users/web_profile_info/?username=${encodeURIComponent(name)}`,
+    );
+    const data = asRecord(body.data);
+    const user = asRecord(data?.user) ?? asRecord(body.user);
+    return str(user?.id) || str(user?.pk);
+  } catch {
+    return '';
+  }
+}

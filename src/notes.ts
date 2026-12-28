@@ -1,6 +1,6 @@
 /**
- * Instagram already shows Notes on web. MuteGram adds the mobile-only
- * actions: like, reply, and mute/hide notes.
+ * Instagram web already shows Notes, including like and reply.
+ * MuteGram adds mute/unmute notes on Messages and profile pages.
  */
 
 import { t } from './i18n';
@@ -8,20 +8,21 @@ import {
   currentUserId,
   fetchFriendship,
   fetchInboxNotes,
+  fetchUserIdByUsername,
   fetchUserNote,
-  likeNote,
-  markNotesSeen,
   profileUserIdFromPage,
-  replyToNote,
   setNotesMuted,
   type NoteItem,
 } from './notesApi';
 
 const STYLE_ID = 'mutegram-notes-style';
-const SHEET_ID = 'mutegram-notes-sheet';
+const MENU_ID = 'mutegram-notes-mute-menu';
+const CONFIRM_ID = 'mutegram-notes-mute-confirm';
+const PROFILE_BTN_ID = 'mutegram-notes-profile-mute';
+const INJECT_ATTR = 'data-mutegram-notes-mute-row';
 const MUTED_ATTR = 'data-mutegram-muted-note';
-const BOUND_ATTR = 'data-mutegram-note-bound';
 const MUTED_STORE_KEY = 'mutegram.mutedNoteUsers';
+const HOLD_MS = 500;
 
 const RESERVED_PATHS = new Set([
   'explore',
@@ -53,8 +54,17 @@ const YOUR_NOTE_RE =
 const PROFILE_PIC_RE =
   /^(?:(.+?)(?:'s|’s) profile picture|foto do perfil de (.+)|foto de perfil de (.+)|photo de profil de (.+)|immagine del profilo di (.+)|profilbild von (.+))$/i;
 
+const FOLLOWING_RE =
+  /^(following|seguindo|siguiendo|abonné\(e\)|suivi\(e\)|abonnements|segui già|following)$/i;
+
+const MUTE_LABEL_RE = /^(mute|silenciar|masquer|silenzia|mute accounts)$/i;
+const POSTS_LABEL_RE = /^(posts|publicações|publicaciones|publications|post)$/i;
+const STORIES_LABEL_RE = /^(stories|story|histórias|historias|histoires|storie)$/i;
+const UNFOLLOW_RE = /unfollow|deixar de seguir|dejar de seguir|ne plus suivre|non seguire più/i;
+
 type NotesOptions = { enabled: boolean };
 type MutedUser = { id: string; username: string };
+type MuteTarget = { id: string; username: string };
 
 let options: NotesOptions = { enabled: false };
 let observer: MutationObserver | null = null;
@@ -62,10 +72,14 @@ let scheduled = false;
 let notes: NoteItem[] = [];
 let notesLoadedAt = 0;
 let loading: Promise<void> | null = null;
-let activeNote: NoteItem | null = null;
 let mutedUsers = new Map<string, MutedUser>();
-let clickBound = false;
-let skipNextNoteClick = false;
+let checkedMute = new Set<string>();
+let eventsBound = false;
+let holdTimer = 0;
+let holdButton: HTMLElement | null = null;
+let suppressClick = false;
+let lastNoteButton: HTMLElement | null = null;
+let pendingTarget: MuteTarget | null = null;
 
 function pathName(): string {
   return location.pathname.replace(/\/+$/, '') || '/';
@@ -112,8 +126,8 @@ function saveMutedUsers(): void {
   }
 }
 
-function rememberMuted(note: NoteItem): void {
-  mutedUsers.set(note.user.id, { id: note.user.id, username: note.user.username });
+function rememberMuted(target: MuteTarget): void {
+  mutedUsers.set(target.id, { id: target.id, username: target.username });
   saveMutedUsers();
 }
 
@@ -131,9 +145,9 @@ function isMutedUsername(username: string): boolean {
   return false;
 }
 
-function isMutedNote(note: NoteItem | null, username: string): boolean {
-  if (note && mutedUsers.has(note.user.id)) return true;
-  return isMutedUsername(username);
+function isMutedTarget(target: MuteTarget | null, username = ''): boolean {
+  if (target && mutedUsers.has(target.id)) return true;
+  return isMutedUsername(username || target?.username || '');
 }
 
 function ensureStyle(): void {
@@ -142,38 +156,26 @@ function ensureStyle(): void {
   style.id = STYLE_ID;
   style.textContent = `
 [${MUTED_ATTR}] { display: none !important; }
-#${SHEET_ID} {
+#${MENU_ID}, #${CONFIRM_ID} {
   position: fixed;
-  inset: 0;
   z-index: 2147483000;
-  background: rgba(0,0,0,.45);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-#${SHEET_ID} .mg-card {
-  width: min(420px, 100%);
   background: Canvas;
   color: CanvasText;
-  border-radius: 16px 16px 0 0;
-  padding: 18px 16px 20px;
-  box-shadow: 0 -8px 30px rgba(0,0,0,.25);
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.25);
+  min-width: 180px;
+  padding: 6px;
 }
-#${SHEET_ID} h2 { margin: 0 0 8px; font-size: 16px; }
-#${SHEET_ID} .mg-text { font-size: 18px; line-height: 1.35; margin: 8px 0 12px; }
-#${SHEET_ID} .mg-meta { font-size: 12px; opacity: .7; margin-bottom: 12px; }
-#${SHEET_ID} input[type="text"] {
-  width: 100%;
-  box-sizing: border-box;
-  border: 1px solid rgba(128,128,128,.35);
-  border-radius: 10px;
-  padding: 10px;
-  font: inherit;
-  background: transparent;
-  color: inherit;
+#${CONFIRM_ID} {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, calc(100vw - 32px));
+  padding: 18px 16px 16px;
 }
-#${SHEET_ID} .mg-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-#${SHEET_ID} button {
+#${CONFIRM_ID} h2 { margin: 0 0 8px; font-size: 16px; }
+#${CONFIRM_ID} p { margin: 0 0 14px; font-size: 13px; opacity: .8; }
+#${MENU_ID} button, #${CONFIRM_ID} button, #${PROFILE_BTN_ID} {
   border: 0;
   border-radius: 8px;
   padding: 8px 12px;
@@ -182,124 +184,42 @@ function ensureStyle(): void {
   background: rgba(128,128,128,.16);
   color: inherit;
 }
-#${SHEET_ID} button.primary { background: #0095f6; color: #fff; }
-#${SHEET_ID} .mg-error { color: #ed4956; font-size: 12px; margin-top: 8px; }
+#${MENU_ID} button { display: block; width: 100%; text-align: left; background: transparent; }
+#${MENU_ID} button:hover { background: rgba(128,128,128,.16); }
+#${CONFIRM_ID} .mg-row { display: flex; gap: 8px; justify-content: flex-end; }
+#${CONFIRM_ID} button.primary { background: #ed4956; color: #fff; }
+#${CONFIRM_ID} .mg-error { color: #ed4956; font-size: 12px; margin: 0 0 10px; }
+#${PROFILE_BTN_ID} { margin-left: 8px; }
+[${INJECT_ATTR}] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  font: inherit;
+  cursor: pointer;
+}
+[${INJECT_ATTR}] input { width: 40px; height: 22px; }
 `;
   (document.head ?? document.documentElement).appendChild(style);
 }
 
+function closeMenus(): void {
+  document.getElementById(MENU_ID)?.remove();
+  document.getElementById(CONFIRM_ID)?.remove();
+  pendingTarget = null;
+}
+
 function removeUi(): void {
-  document.getElementById(SHEET_ID)?.remove();
+  closeMenus();
   document.getElementById(STYLE_ID)?.remove();
-  document.getElementById('mutegram-notes-unmute')?.remove();
-  for (const el of document.querySelectorAll(`[${MUTED_ATTR}], [${BOUND_ATTR}]`)) {
-    el.removeAttribute(MUTED_ATTR);
-    el.removeAttribute(BOUND_ATTR);
+  document.getElementById(PROFILE_BTN_ID)?.remove();
+  for (const el of document.querySelectorAll(`[${MUTED_ATTR}], [${INJECT_ATTR}]`)) {
+    if (el.hasAttribute(INJECT_ATTR)) el.remove();
+    else el.removeAttribute(MUTED_ATTR);
   }
-}
-
-function closeSheet(): void {
-  document.getElementById(SHEET_ID)?.remove();
-  activeNote = null;
-}
-
-function sheetRoot(): HTMLElement {
-  let sheet = document.getElementById(SHEET_ID);
-  if (sheet) return sheet;
-  sheet = document.createElement('div');
-  sheet.id = SHEET_ID;
-  sheet.addEventListener('click', (event) => {
-    if (event.target === sheet) closeSheet();
-  });
-  document.body.append(sheet);
-  return sheet;
-}
-
-function openNote(note: NoteItem): void {
-  activeNote = note;
-  const sheet = sheetRoot();
-  const card = document.createElement('div');
-  card.className = 'mg-card';
-  const title = document.createElement('h2');
-  title.textContent = note.user.username || note.user.fullName;
-  const text = document.createElement('div');
-  text.className = 'mg-text';
-  text.textContent = note.text;
-  const meta = document.createElement('div');
-  meta.className = 'mg-meta';
-  meta.textContent = [note.musicTitle, note.audience === 1 ? t('notesAudienceClose') : '']
-    .filter(Boolean)
-    .join(' · ');
-  const reply = document.createElement('input');
-  reply.type = 'text';
-  reply.placeholder = t('notesReplyPlaceholder');
-  const error = document.createElement('div');
-  error.className = 'mg-error';
-  const row = document.createElement('div');
-  row.className = 'mg-row';
-
-  const like = document.createElement('button');
-  like.type = 'button';
-  like.textContent = note.liked ? t('notesUnlike') : t('notesLike');
-  like.addEventListener('click', () => {
-    like.disabled = true;
-    void likeNote(note.id, note.liked)
-      .then(() => {
-        note.liked = !note.liked;
-        like.textContent = note.liked ? t('notesUnlike') : t('notesLike');
-      })
-      .catch((err: unknown) => {
-        error.textContent = err instanceof Error ? err.message : t('notesError');
-      })
-      .finally(() => {
-        like.disabled = false;
-      });
-  });
-
-  const send = document.createElement('button');
-  send.type = 'button';
-  send.className = 'primary';
-  send.textContent = t('notesReply');
-  send.addEventListener('click', () => {
-    const value = reply.value.trim();
-    if (!value) return;
-    send.disabled = true;
-    void replyToNote(note.user.id, note.id, value)
-      .then(() => closeSheet())
-      .catch((err: unknown) => {
-        error.textContent = err instanceof Error ? err.message : t('notesError');
-        send.disabled = false;
-      });
-  });
-
-  const mute = document.createElement('button');
-  mute.type = 'button';
-  mute.textContent = t('notesMute');
-  mute.addEventListener('click', () => {
-    mute.disabled = true;
-    void setNotesMuted(note.user.id, true)
-      .then(() => {
-        rememberMuted(note);
-        hideMutedNotes();
-        closeSheet();
-      })
-      .catch((err: unknown) => {
-        error.textContent = err instanceof Error ? err.message : t('notesError');
-        mute.disabled = false;
-      });
-  });
-
-  const profile = document.createElement('button');
-  profile.type = 'button';
-  profile.textContent = t('notesOpenProfile');
-  profile.addEventListener('click', () => {
-    if (note.user.username) location.assign(`/${note.user.username}/`);
-  });
-
-  row.append(like, send, mute, profile);
-  card.append(title, text, meta, reply, row, error);
-  sheet.replaceChildren(card);
-  reply.focus();
 }
 
 function usernameFromAlt(alt: string): string {
@@ -348,10 +268,6 @@ function nativeNoteButtons(): HTMLElement[] {
   );
 }
 
-function noteFromButton(button: HTMLElement): HTMLElement | null {
-  return nativeNoteButtons().includes(button) ? button : null;
-}
-
 function noteBubbleText(button: HTMLElement): string {
   const leaves = Array.from(button.querySelectorAll('span, div'))
     .filter((el) => el instanceof HTMLElement && el.children.length === 0)
@@ -379,6 +295,15 @@ function matchNote(button: HTMLElement): NoteItem | null {
   return null;
 }
 
+function noteButtonFromEvent(event: Event): HTMLElement | null {
+  const target = event.target;
+  if (!(target instanceof Element)) return null;
+  if (target.closest(`#${MENU_ID}, #${CONFIRM_ID}, #${PROFILE_BTN_ID}`)) return null;
+  const button = target.closest('[role="button"]');
+  if (!(button instanceof HTMLElement)) return null;
+  return nativeNoteButtons().includes(button) ? button : null;
+}
+
 function hideMutedNotes(): void {
   for (const button of nativeNoteButtons()) {
     const item = button.closest('li') ?? button;
@@ -389,89 +314,220 @@ function hideMutedNotes(): void {
     }
     const username = usernameFromButton(button);
     const note = matchNote(button);
-    if (isMutedNote(note, username)) item.setAttribute(MUTED_ATTR, '1');
+    const muted = (note && mutedUsers.has(note.user.id)) || isMutedUsername(username);
+    if (muted) item.setAttribute(MUTED_ATTR, '1');
     else item.removeAttribute(MUTED_ATTR);
   }
 }
 
-function redispatchNativeClick(button: HTMLElement): void {
-  skipNextNoteClick = true;
-  button.dispatchEvent(
-    new MouseEvent('click', { bubbles: true, cancelable: true, view: window }),
-  );
+function hideMutedProfileNote(): void {
+  const username = profileUsername();
+  if (!username || !isMutedUsername(username)) return;
+  const header = document.querySelector('header');
+  if (!header) return;
+  const note = notes.find((item) => item.user.username.toLowerCase() === username.toLowerCase());
+  if (!note?.text) return;
+  for (const el of header.querySelectorAll('[role="button"], button, span')) {
+    if (!(el instanceof HTMLElement)) continue;
+    if (el.id === PROFILE_BTN_ID) continue;
+    const text = textOf(el);
+    if (text === note.text) {
+      const hide = el.closest('[role="button"]') ?? el;
+      if (hide instanceof HTMLElement) hide.setAttribute(MUTED_ATTR, '1');
+    }
+  }
 }
 
-async function openNativeNote(button: HTMLElement): Promise<void> {
+async function resolveTarget(button: HTMLElement): Promise<MuteTarget | null> {
   await refreshNotes(false);
   const note = matchNote(button);
-  if (note && note.user.id && note.id) {
-    openNote(note);
-    return;
-  }
-  redispatchNativeClick(button);
+  if (note?.user.id) return { id: note.user.id, username: note.user.username || usernameFromButton(button) };
+  const username = usernameFromButton(button);
+  if (!username) return null;
+  const id = await fetchUserIdByUsername(username);
+  return id ? { id, username } : null;
 }
 
-function noteButtonFromEvent(event: Event): HTMLElement | null {
+async function resolveProfileTarget(): Promise<MuteTarget | null> {
+  const username = profileUsername();
+  if (!username) return null;
+  const listed = notes.find((note) => note.user.username.toLowerCase() === username.toLowerCase());
+  const id = listed?.user.id || profileUserIdFromPage() || (await fetchUserIdByUsername(username));
+  if (!id || id === currentUserId()) return null;
+  return { id, username };
+}
+
+function openMuteMenu(target: MuteTarget, x: number, y: number): void {
+  closeMenus();
+  pendingTarget = target;
+  const menu = document.createElement('div');
+  menu.id = MENU_ID;
+  menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - 200))}px`;
+  menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - 80))}px`;
+  const mute = document.createElement('button');
+  mute.type = 'button';
+  mute.textContent = isMutedTarget(target) ? t('notesUnmute') : t('notesMute');
+  mute.addEventListener('click', () => {
+    if (isMutedTarget(target)) void applyMute(target, false);
+    else openConfirm(target);
+  });
+  menu.append(mute);
+  document.body.append(menu);
+}
+
+function openConfirm(target: MuteTarget): void {
+  closeMenus();
+  pendingTarget = target;
+  const sheet = document.createElement('div');
+  sheet.id = CONFIRM_ID;
+  const title = document.createElement('h2');
+  title.textContent = target.username ? `${t('notesMute')} · ${target.username}` : t('notesMuteConfirm');
+  const body = document.createElement('p');
+  body.textContent = t('notesMuteConfirmBody');
+  const error = document.createElement('div');
+  error.className = 'mg-error';
+  const row = document.createElement('div');
+  row.className = 'mg-row';
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = t('notesCancel');
+  cancel.addEventListener('click', () => closeMenus());
+  const confirm = document.createElement('button');
+  confirm.type = 'button';
+  confirm.className = 'primary';
+  confirm.textContent = t('notesMute');
+  confirm.addEventListener('click', () => {
+    confirm.disabled = true;
+    void applyMute(target, true).catch((err: unknown) => {
+      error.textContent = err instanceof Error ? err.message : t('notesError');
+      confirm.disabled = false;
+    });
+  });
+  row.append(cancel, confirm);
+  sheet.append(title, body, error, row);
+  document.body.append(sheet);
+}
+
+async function applyMute(target: MuteTarget, muted: boolean): Promise<void> {
+  await setNotesMuted(target.id, muted);
+  if (muted) rememberMuted(target);
+  else forgetMuted(target.id);
+  closeMenus();
+  hideMutedNotes();
+  hideMutedProfileNote();
+  renderProfileMuteButton();
+  injectProfileMuteControls();
+}
+
+async function muteFromButton(button: HTMLElement, x: number, y: number): Promise<void> {
+  const target = await resolveTarget(button);
+  if (!target) return;
+  openMuteMenu(target, x, y);
+}
+
+function clearHold(): void {
+  if (holdTimer) window.clearTimeout(holdTimer);
+  holdTimer = 0;
+  holdButton = null;
+}
+
+function onPointerDown(event: PointerEvent): void {
+  if (!options.enabled || !isInboxPath() || event.button !== 0) return;
+  const button = noteButtonFromEvent(event);
+  if (!button || isOwnNoteButton(button)) return;
+  lastNoteButton = button;
+  holdButton = button;
+  holdTimer = window.setTimeout(() => {
+    suppressClick = true;
+    const held = holdButton;
+    clearHold();
+    if (!held) return;
+    const box = held.getBoundingClientRect();
+    void muteFromButton(held, box.left, box.bottom + 6);
+  }, HOLD_MS);
+}
+
+function onPointerUp(): void {
+  clearHold();
+}
+
+function onClick(event: MouseEvent): void {
+  if (!options.enabled) return;
+  if (suppressClick) {
+    suppressClick = false;
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
   const target = event.target;
-  if (!(target instanceof Element) || target.closest(`#${SHEET_ID}`)) return null;
-  const button = target.closest('[role="button"]');
-  if (!(button instanceof HTMLElement)) return null;
-  return noteFromButton(button);
-}
-
-function onDocumentClick(event: MouseEvent): void {
-  if (!options.enabled || !isInboxPath()) return;
-  if (skipNextNoteClick) {
-    skipNextNoteClick = false;
-    return;
-  }
+  if (target instanceof Element && target.closest(`#${MENU_ID}, #${CONFIRM_ID}`)) return;
+  if (document.getElementById(MENU_ID) || document.getElementById(CONFIRM_ID)) closeMenus();
   const button = noteButtonFromEvent(event);
-  if (!button || isOwnNoteButton(button)) return;
-  event.preventDefault();
-  event.stopPropagation();
-  void openNativeNote(button);
+  if (button && !isOwnNoteButton(button)) lastNoteButton = button;
 }
 
-function onDocumentContextMenu(event: MouseEvent): void {
+function onContextMenu(event: MouseEvent): void {
   if (!options.enabled || !isInboxPath()) return;
   const button = noteButtonFromEvent(event);
   if (!button || isOwnNoteButton(button)) return;
   event.preventDefault();
-  void openNativeNote(button);
+  lastNoteButton = button;
+  void muteFromButton(button, event.clientX, event.clientY);
 }
 
-function bindClicks(): void {
-  if (clickBound) return;
-  clickBound = true;
-  document.addEventListener('click', onDocumentClick, true);
-  document.addEventListener('contextmenu', onDocumentContextMenu, true);
+function bindEvents(): void {
+  if (eventsBound) return;
+  eventsBound = true;
+  document.addEventListener('pointerdown', onPointerDown, true);
+  document.addEventListener('pointerup', onPointerUp, true);
+  document.addEventListener('pointercancel', onPointerUp, true);
+  document.addEventListener('click', onClick, true);
+  document.addEventListener('contextmenu', onContextMenu, true);
 }
 
-function unbindClicks(): void {
-  if (!clickBound) return;
-  clickBound = false;
-  document.removeEventListener('click', onDocumentClick, true);
-  document.removeEventListener('contextmenu', onDocumentContextMenu, true);
+function unbindEvents(): void {
+  if (!eventsBound) return;
+  eventsBound = false;
+  document.removeEventListener('pointerdown', onPointerDown, true);
+  document.removeEventListener('pointerup', onPointerUp, true);
+  document.removeEventListener('pointercancel', onPointerUp, true);
+  document.removeEventListener('click', onClick, true);
+  document.removeEventListener('contextmenu', onContextMenu, true);
 }
 
 async function refreshFriendshipMute(userId: string, username: string): Promise<void> {
+  if (!userId || userId === currentUserId()) return;
   try {
     const body = await fetchFriendship(userId);
-    if (body.is_muting_notes === true) {
-      mutedUsers.set(userId, { id: userId, username });
-      saveMutedUsers();
-    } else if (mutedUsers.has(userId)) {
-      forgetMuted(userId);
-    }
+    if (body.is_muting_notes === true) rememberMuted({ id: userId, username });
+    else if (mutedUsers.has(userId)) forgetMuted(userId);
   } catch {
     // Keep the local mute set if the friendship lookup fails.
   }
+}
+
+async function syncTrayMuteState(): Promise<void> {
+  const pending = notes.filter(
+    (note) => note.user.id && note.user.id !== currentUserId() && !checkedMute.has(note.user.id),
+  );
+  const queue = [...pending];
+  const workers = Array.from({ length: Math.min(3, queue.length) }, async () => {
+    while (queue.length > 0) {
+      const note = queue.shift();
+      if (!note) return;
+      checkedMute.add(note.user.id);
+      await refreshFriendshipMute(note.user.id, note.user.username);
+    }
+  });
+  await Promise.all(workers);
+  hideMutedNotes();
 }
 
 async function refreshNotes(force = false): Promise<void> {
   if (!options.enabled) return;
   if (!force && Date.now() - notesLoadedAt < 30000 && notes.length > 0) {
     hideMutedNotes();
+    hideMutedProfileNote();
     return;
   }
   if (loading) {
@@ -482,11 +538,10 @@ async function refreshNotes(force = false): Promise<void> {
     try {
       notes = await fetchInboxNotes();
       notesLoadedAt = Date.now();
-      void markNotesSeen();
       const username = profileUsername();
       if (username) {
         const listed = notes.find((note) => note.user.username.toLowerCase() === username.toLowerCase());
-        const userId = listed?.user.id || profileUserIdFromPage();
+        const userId = listed?.user.id || profileUserIdFromPage() || (await fetchUserIdByUsername(username));
         if (userId) {
           await refreshFriendshipMute(userId, username);
           if (!listed) {
@@ -495,11 +550,13 @@ async function refreshNotes(force = false): Promise<void> {
           }
         }
       }
+      if (isInboxPath()) void syncTrayMuteState();
     } catch {
-      // Native Notes stay usable even if MuteGram cannot refresh the tray data.
+      // Native Notes stay usable even if MuteGram cannot refresh mute state.
     } finally {
       loading = null;
       hideMutedNotes();
+      hideMutedProfileNote();
     }
   })();
   await loading;
@@ -511,61 +568,145 @@ function isOwnProfile(): boolean {
   );
 }
 
-function renderProfileMute(): void {
-  const username = profileUsername();
-  if (!username) return;
-  const listed = notes.find((note) => note.user.username.toLowerCase() === username.toLowerCase());
-  const userId = listed?.user.id || profileUserIdFromPage();
-  if (!userId || userId === currentUserId()) return;
-  if (!mutedUsers.has(userId) && !isMutedUsername(username)) return;
-  if (document.getElementById('mutegram-notes-unmute')) return;
+function profileActionHost(): HTMLElement | null {
   const header = document.querySelector('header');
-  if (!header) return;
+  if (!(header instanceof HTMLElement)) return null;
+  const buttons = Array.from(header.querySelectorAll('button, [role="button"]'));
+  for (const el of buttons) {
+    if (!(el instanceof HTMLElement) || el.id === PROFILE_BTN_ID) continue;
+    const label = textOf(el);
+    if (
+      FOLLOWING_RE.test(label) ||
+      /^(follow|seguir|suivre|segui)$/i.test(label) ||
+      /^(message|mensagem|mensaje|messaggio)$/i.test(label)
+    ) {
+      return el.parentElement instanceof HTMLElement ? el.parentElement : header;
+    }
+  }
+  return header;
+}
+
+function renderProfileMuteButton(): void {
+  const username = profileUsername();
+  if (!username || isOwnProfile()) {
+    document.getElementById(PROFILE_BTN_ID)?.remove();
+    return;
+  }
+  const existing = document.getElementById(PROFILE_BTN_ID);
+  const muted = isMutedUsername(username);
+  const label = muted ? t('notesUnmute') : t('notesMute');
+  if (existing) {
+    existing.textContent = label;
+    return;
+  }
+  const host = profileActionHost();
+  if (!host) return;
   const btn = document.createElement('button');
-  btn.id = 'mutegram-notes-unmute';
+  btn.id = PROFILE_BTN_ID;
   btn.type = 'button';
-  btn.textContent = t('notesUnmute');
-  btn.style.cssText =
-    'margin-left:8px;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit;';
+  btn.textContent = label;
   btn.addEventListener('click', () => {
     btn.disabled = true;
-    void setNotesMuted(userId, false)
-      .then(() => {
-        forgetMuted(userId);
-        btn.remove();
-        void refreshNotes(true);
+    void resolveProfileTarget()
+      .then(async (target) => {
+        if (!target) throw new Error(t('notesError'));
+        if (isMutedTarget(target, username)) await applyMute(target, false);
+        else openConfirm(target);
       })
       .catch(() => {
         btn.disabled = false;
+      })
+      .finally(() => {
+        btn.disabled = false;
       });
   });
-  header.append(btn);
+  host.append(btn);
 }
 
-function bindProfileNote(): void {
+function dialogLooksLikeMuteSheet(dialog: HTMLElement): boolean {
+  const text = textOf(dialog);
+  const hasMute = MUTE_LABEL_RE.test(text) || /mute|silenciar|masquer|silenzia/i.test(text);
+  const hasPosts = POSTS_LABEL_RE.test(text) || /\b(posts|publicações|publicaciones|publications)\b/i.test(text);
+  const hasStories = STORIES_LABEL_RE.test(text) || /\b(stories|story|histórias|historias|histoires|storie)\b/i.test(text);
+  return hasMute && (hasPosts || hasStories);
+}
+
+function dialogLooksLikeFollowingMenu(dialog: HTMLElement): boolean {
+  return UNFOLLOW_RE.test(textOf(dialog));
+}
+
+function injectToggleRow(host: HTMLElement, target: MuteTarget): void {
+  if (host.querySelector(`[${INJECT_ATTR}]`)) {
+    const input = host.querySelector(`[${INJECT_ATTR}] input`);
+    if (input instanceof HTMLInputElement) input.checked = isMutedTarget(target);
+    return;
+  }
+  const row = document.createElement('label');
+  row.setAttribute(INJECT_ATTR, '1');
+  const name = document.createElement('span');
+  name.textContent = t('notesNotesLabel');
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.checked = isMutedTarget(target);
+  input.addEventListener('change', () => {
+    input.disabled = true;
+    void applyMute(target, input.checked)
+      .catch(() => {
+        input.checked = !input.checked;
+      })
+      .finally(() => {
+        input.disabled = false;
+      });
+  });
+  row.append(name, input);
+  host.append(row);
+}
+
+function injectMuteActionRow(host: HTMLElement, target: MuteTarget): void {
+  if (host.querySelector(`[${INJECT_ATTR}]`)) return;
+  const row = document.createElement('button');
+  row.type = 'button';
+  row.setAttribute(INJECT_ATTR, '1');
+  row.textContent = isMutedTarget(target) ? t('notesUnmute') : t('notesMute');
+  row.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (isMutedTarget(target)) void applyMute(target, false);
+    else openConfirm(target);
+  });
+  host.append(row);
+}
+
+function injectNoteDialogMute(): void {
+  if (!lastNoteButton || !isInboxPath()) return;
+  const dialogs = Array.from(document.querySelectorAll('[role="dialog"]'));
+  for (const dialog of dialogs) {
+    if (!(dialog instanceof HTMLElement)) continue;
+    if (dialog.id === CONFIRM_ID || dialog.querySelector(`[${INJECT_ATTR}]`)) continue;
+    const text = textOf(dialog);
+    if (!text) continue;
+    const looksLikeNote =
+      Boolean(dialog.querySelector('input, textarea')) ||
+      /reply|responder|répondre|rispondi|like|curtir|me gusta|j’aime|mi piace/i.test(text);
+    if (!looksLikeNote) continue;
+    void resolveTarget(lastNoteButton).then((target) => {
+      if (!target || dialog.querySelector(`[${INJECT_ATTR}]`)) return;
+      injectMuteActionRow(dialog, target);
+    });
+  }
+}
+
+function injectProfileMuteControls(): void {
   const username = profileUsername();
   if (!username || isOwnProfile()) return;
-  const header = document.querySelector('header');
-  if (!header) return;
-  const note = notes.find((item) => item.user.username.toLowerCase() === username.toLowerCase());
-  if (!note || mutedUsers.has(note.user.id)) return;
-  const candidates = Array.from(header.querySelectorAll('[role="button"], button'));
-  for (const el of candidates) {
-    if (!(el instanceof HTMLElement) || el.id === 'mutegram-notes-unmute') continue;
-    if (el.getAttribute(BOUND_ATTR) === '1') continue;
-    const text = textOf(el);
-    if (!note.text || (text !== note.text && !text.includes(note.text))) continue;
-    el.setAttribute(BOUND_ATTR, '1');
-    el.addEventListener(
-      'click',
-      (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        openNote(note);
-      },
-      true,
-    );
-  }
+  void resolveProfileTarget().then((target) => {
+    if (!target) return;
+    for (const dialog of document.querySelectorAll('[role="dialog"], [role="menu"]')) {
+      if (!(dialog instanceof HTMLElement)) continue;
+      if (dialogLooksLikeMuteSheet(dialog)) injectToggleRow(dialog, target);
+      else if (dialogLooksLikeFollowingMenu(dialog)) injectMuteActionRow(dialog, target);
+    }
+  });
 }
 
 function scan(): void {
@@ -574,15 +715,18 @@ function scan(): void {
     return;
   }
   ensureStyle();
-  bindClicks();
+  bindEvents();
   if (isInboxPath() || profileUsername()) {
     void refreshNotes(false);
     hideMutedNotes();
-    renderProfileMute();
-    bindProfileNote();
+    hideMutedProfileNote();
+    renderProfileMuteButton();
+    injectProfileMuteControls();
+    injectNoteDialogMute();
   } else {
-    document.getElementById('mutegram-notes-unmute')?.remove();
-    if (!activeNote) closeSheet();
+    document.getElementById(PROFILE_BTN_ID)?.remove();
+    lastNoteButton = null;
+    closeMenus();
   }
 }
 
@@ -600,7 +744,7 @@ export function configureNotes(next: NotesOptions): void {
   if (!options.enabled) {
     observer?.disconnect();
     observer = null;
-    unbindClicks();
+    unbindEvents();
     removeUi();
     return;
   }
@@ -610,7 +754,10 @@ export function configureNotes(next: NotesOptions): void {
     observer = new MutationObserver((records) => {
       const ours = records.every((record) => {
         const node = record.target;
-        return node instanceof Element && Boolean(node.closest(`#${SHEET_ID}, #mutegram-notes-unmute`));
+        return (
+          node instanceof Element &&
+          Boolean(node.closest(`#${MENU_ID}, #${CONFIRM_ID}, #${PROFILE_BTN_ID}, [${INJECT_ATTR}]`))
+        );
       });
       if (!ours) scheduleScan();
     });

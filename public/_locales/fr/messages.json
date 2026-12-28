@@ -207,7 +207,7 @@
     "message": "Notes sur le web"
   },
   "feature_notes_description": {
-    "message": "Ajoute j’aime, répondre et masquer les notes sur les Notes déjà affichées par Instagram sur le web"
+    "message": "Masque les notes depuis Messages et le profil, comme dans l’application"
   },
   "notesYourNote": {
     "message": "Votre note"
@@ -253,6 +253,15 @@
   },
   "notesUnmute": {
     "message": "Réafficher les notes"
+  },
+  "notesMuteConfirm": {
+    "message": "Masquer les notes de ce compte ?"
+  },
+  "notesMuteConfirmBody": {
+    "message": "Vous ne verrez plus les notes de ce compte. La personne ne sera pas notifiée."
+  },
+  "notesNotesLabel": {
+    "message": "Notes"
   },
   "notesOpenProfile": {
     "message": "Profil"

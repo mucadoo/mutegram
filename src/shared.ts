@@ -73,7 +73,7 @@ export const FEATURES = {
   notes: {
     label: 'Notes on web',
     description:
-      'Add like, reply, and mute notes on Instagram’s existing web Notes',
+      'Mute notes from Messages and profile pages, the same way the app does',
     category: 'nav',
   },
   feedSwitch: {

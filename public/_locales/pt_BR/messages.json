@@ -207,7 +207,7 @@
     "message": "Notas na web"
   },
   "feature_notes_description": {
-    "message": "Adiciona curtir, responder e silenciar notas nas Notas que o Instagram já mostra na web"
+    "message": "Silencia notas em Mensagens e no perfil, como no aplicativo"
   },
   "notesYourNote": {
     "message": "Sua nota"
@@ -253,6 +253,15 @@
   },
   "notesUnmute": {
     "message": "Reativar notas"
+  },
+  "notesMuteConfirm": {
+    "message": "Silenciar as notas desta conta?"
+  },
+  "notesMuteConfirmBody": {
+    "message": "Você não verá as notas desta conta. A pessoa não será notificada."
+  },
+  "notesNotesLabel": {
+    "message": "Notas"
   },
   "notesOpenProfile": {
     "message": "Perfil"

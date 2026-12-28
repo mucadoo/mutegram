@@ -207,7 +207,7 @@
     "message": "Notes on web"
   },
   "feature_notes_description": {
-    "message": "Add like, reply, and mute notes on Instagram’s existing web Notes"
+    "message": "Mute notes from Messages and profile pages, the same way the app does"
   },
   "notesYourNote": {
     "message": "Your note"
@@ -253,6 +253,15 @@
   },
   "notesUnmute": {
     "message": "Unmute notes"
+  },
+  "notesMuteConfirm": {
+    "message": "Mute notes from this account?"
+  },
+  "notesMuteConfirmBody": {
+    "message": "You won’t see notes from this account. They won’t be notified."
+  },
+  "notesNotesLabel": {
+    "message": "Notes"
   },
   "notesOpenProfile": {
     "message": "Profile"
