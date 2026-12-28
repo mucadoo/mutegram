@@ -202,5 +202,62 @@
   },
   "feature_lockReels_description": {
     "message": "Ao abrir um Reel, permanece nesse vídeo — oculta as setas de próximo/anterior e bloqueia a rodinha do mouse, setas do teclado e Page Up/Down"
+  },
+  "feature_notes_label": {
+    "message": "Notas na web"
+  },
+  "feature_notes_description": {
+    "message": "Mostra Notas em Mensagens e perfis, publica para mútuos ou Melhores amigos, curte, responde e silencia notas"
+  },
+  "notesYourNote": {
+    "message": "Sua nota"
+  },
+  "notesLeave": {
+    "message": "Deixe uma nota"
+  },
+  "notesLeaveNew": {
+    "message": "Deixar uma nova nota"
+  },
+  "notesPlaceholder": {
+    "message": "Compartilhe um pensamento…"
+  },
+  "notesAudienceMutual": {
+    "message": "Seguidores que você segue de volta"
+  },
+  "notesAudienceClose": {
+    "message": "Melhores amigos"
+  },
+  "notesShare": {
+    "message": "Compartilhar"
+  },
+  "notesCancel": {
+    "message": "Cancelar"
+  },
+  "notesDelete": {
+    "message": "Excluir nota"
+  },
+  "notesLike": {
+    "message": "Curtir"
+  },
+  "notesUnlike": {
+    "message": "Descurtir"
+  },
+  "notesReply": {
+    "message": "Responder"
+  },
+  "notesReplyPlaceholder": {
+    "message": "Responder a esta nota"
+  },
+  "notesMute": {
+    "message": "Silenciar notas"
+  },
+  "notesUnmute": {
+    "message": "Reativar notas"
+  },
+  "notesOpenProfile": {
+    "message": "Perfil"
+  },
+  "notesError": {
+    "message": "Não foi possível atualizar as Notas"
   }
 }

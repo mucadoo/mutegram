@@ -6,6 +6,7 @@ import { configureFeedVariant } from './feedVariant';
 import { configureSpeedControl } from './speedControl';
 import { configureReelLock } from './reelLock';
 import { configureSearchPanel } from './searchPanel';
+import { configureNotes } from './notes';
 
 const STYLE_ID = 'mutegram-style';
 
@@ -66,6 +67,9 @@ function applySettings(settings: Settings): void {
   });
   configureSearchPanel({
     enabled: settings.enabled && settings.searchSuggestions,
+  });
+  configureNotes({
+    enabled: settings.enabled && settings.notes,
   });
   configureTitleBadge({
     enabled: settings.enabled && settings.unreadBadges,

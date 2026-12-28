@@ -29,6 +29,7 @@ Instagram pushes the Reels doomscroll surface, “Suggested for you” follow ca
 - **Hide Also from Meta** — the Also from Meta sidebar entry
 - **Hide Search button** — Search entry in the sidebar and navigation
 - **Hide search suggestions** — suggested posts and accounts when Search opens, until you type; Recent searches stay visible
+- **Notes on web** — inbox and profile Notes, Close Friends audience, likes, replies, and mute/hide notes
 - **Hide follow suggestions** — sidebar / in-feed “Suggested for you” accounts, including suggestions on private or empty profiles
 - **Hide muted stories** — the Muted accounts section at the end of the Stories tray
 - **Video speed controls** — − / speed / + overlay on feed videos and Reels; remembers the last speed across videos
@@ -104,6 +105,8 @@ mutegram/
     ├── content.ts
     ├── speedControl.ts  # Instagram video/Reels playback speed overlay
     ├── searchPanel.ts   # Hide Search-panel Recent / suggested accounts
+    ├── notes.ts         # Instagram Notes tray, composer, replies, and mute
+    ├── notesApi.ts      # Notes requests on the signed-in Instagram session
     ├── popup.html
     └── popup.ts
 ```

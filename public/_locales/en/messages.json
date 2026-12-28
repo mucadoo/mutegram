@@ -202,5 +202,62 @@
   },
   "feature_lockReels_description": {
     "message": "When you open a Reel, stay on that video — hide next/previous arrows and block mouse wheel, arrow keys, and Page Up/Down"
+  },
+  "feature_notes_label": {
+    "message": "Notes on web"
+  },
+  "feature_notes_description": {
+    "message": "Show Notes in Messages and profiles, post to mutuals or Close Friends, like, reply, and mute notes"
+  },
+  "notesYourNote": {
+    "message": "Your note"
+  },
+  "notesLeave": {
+    "message": "Leave a note"
+  },
+  "notesLeaveNew": {
+    "message": "Leave a new note"
+  },
+  "notesPlaceholder": {
+    "message": "Share a thought…"
+  },
+  "notesAudienceMutual": {
+    "message": "Followers you follow back"
+  },
+  "notesAudienceClose": {
+    "message": "Close Friends"
+  },
+  "notesShare": {
+    "message": "Share"
+  },
+  "notesCancel": {
+    "message": "Cancel"
+  },
+  "notesDelete": {
+    "message": "Delete note"
+  },
+  "notesLike": {
+    "message": "Like"
+  },
+  "notesUnlike": {
+    "message": "Unlike"
+  },
+  "notesReply": {
+    "message": "Reply"
+  },
+  "notesReplyPlaceholder": {
+    "message": "Reply to this note"
+  },
+  "notesMute": {
+    "message": "Mute notes"
+  },
+  "notesUnmute": {
+    "message": "Unmute notes"
+  },
+  "notesOpenProfile": {
+    "message": "Profile"
+  },
+  "notesError": {
+    "message": "Could not update Notes"
   }
 }

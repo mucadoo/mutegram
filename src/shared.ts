@@ -70,6 +70,12 @@ export const FEATURES = {
       'When Search opens, hide suggested posts and accounts until you type. Recent searches stay visible',
     category: 'nav',
   },
+  notes: {
+    label: 'Notes on web',
+    description:
+      'Show Notes in Messages and profiles, post to mutuals or Close Friends, like, reply, and mute notes',
+    category: 'nav',
+  },
   feedSwitch: {
     label: 'Feed type buttons',
     description:
@@ -133,6 +139,7 @@ export const DEFAULT_SETTINGS: Settings = {
   alsoFromMeta: false,
   searchNav: false,
   searchSuggestions: false,
+  notes: false,
   feedSwitch: false,
   speedControl: false,
   lockReels: false,

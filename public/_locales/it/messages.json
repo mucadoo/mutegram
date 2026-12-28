@@ -202,5 +202,62 @@
   },
   "feature_lockReels_description": {
     "message": "Quando apri un Reel, resta su quel video — nasconde le frecce successivo/precedente e blocca rotellina, frecce della tastiera e Pag Su/Pag Giù"
+  },
+  "feature_notes_label": {
+    "message": "Note sul web"
+  },
+  "feature_notes_description": {
+    "message": "Mostra le Note in Messaggi e nei profili, pubblica per i follower reciproci o gli Amici più stretti, mette like, risponde e silenzia le note"
+  },
+  "notesYourNote": {
+    "message": "La tua nota"
+  },
+  "notesLeave": {
+    "message": "Lascia una nota"
+  },
+  "notesLeaveNew": {
+    "message": "Lascia una nuova nota"
+  },
+  "notesPlaceholder": {
+    "message": "Condividi un pensiero…"
+  },
+  "notesAudienceMutual": {
+    "message": "Follower che segui a tua volta"
+  },
+  "notesAudienceClose": {
+    "message": "Amici più stretti"
+  },
+  "notesShare": {
+    "message": "Condividi"
+  },
+  "notesCancel": {
+    "message": "Annulla"
+  },
+  "notesDelete": {
+    "message": "Elimina nota"
+  },
+  "notesLike": {
+    "message": "Mi piace"
+  },
+  "notesUnlike": {
+    "message": "Non mi piace più"
+  },
+  "notesReply": {
+    "message": "Rispondi"
+  },
+  "notesReplyPlaceholder": {
+    "message": "Rispondi a questa nota"
+  },
+  "notesMute": {
+    "message": "Silenzia note"
+  },
+  "notesUnmute": {
+    "message": "Riattiva note"
+  },
+  "notesOpenProfile": {
+    "message": "Profilo"
+  },
+  "notesError": {
+    "message": "Impossibile aggiornare le Note"
   }
 }

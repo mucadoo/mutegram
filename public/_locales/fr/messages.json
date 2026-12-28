@@ -202,5 +202,62 @@
   },
   "feature_lockReels_description": {
     "message": "Quand vous ouvrez un Reel, restez sur cette vidéo — masque les flèches suivant/précédent et bloque la molette, les flèches du clavier et Page préc./suiv."
+  },
+  "feature_notes_label": {
+    "message": "Notes sur le web"
+  },
+  "feature_notes_description": {
+    "message": "Affiche les Notes dans Messages et les profils, publie pour les abonnements mutuels ou les Amis proches, aime, répond et masque les notes"
+  },
+  "notesYourNote": {
+    "message": "Votre note"
+  },
+  "notesLeave": {
+    "message": "Laisser une note"
+  },
+  "notesLeaveNew": {
+    "message": "Laisser une nouvelle note"
+  },
+  "notesPlaceholder": {
+    "message": "Partagez une pensée…"
+  },
+  "notesAudienceMutual": {
+    "message": "Abonnés que vous suivez en retour"
+  },
+  "notesAudienceClose": {
+    "message": "Amis proches"
+  },
+  "notesShare": {
+    "message": "Partager"
+  },
+  "notesCancel": {
+    "message": "Annuler"
+  },
+  "notesDelete": {
+    "message": "Supprimer la note"
+  },
+  "notesLike": {
+    "message": "J’aime"
+  },
+  "notesUnlike": {
+    "message": "Je n’aime plus"
+  },
+  "notesReply": {
+    "message": "Répondre"
+  },
+  "notesReplyPlaceholder": {
+    "message": "Répondre à cette note"
+  },
+  "notesMute": {
+    "message": "Masquer les notes"
+  },
+  "notesUnmute": {
+    "message": "Réafficher les notes"
+  },
+  "notesOpenProfile": {
+    "message": "Profil"
+  },
+  "notesError": {
+    "message": "Impossible de mettre à jour les Notes"
   }
 }

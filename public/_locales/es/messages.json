@@ -202,5 +202,62 @@
   },
   "feature_lockReels_description": {
     "message": "Al abrir un Reel, permanece en ese vídeo — oculta las flechas de siguiente/anterior y bloquea la rueda del ratón, las flechas del teclado y Re Pág/Av Pág"
+  },
+  "feature_notes_label": {
+    "message": "Notas en la web"
+  },
+  "feature_notes_description": {
+    "message": "Muestra Notas en Mensajes y perfiles, publica para mutuos o Mejores amigos, da me gusta, responde y silencia notas"
+  },
+  "notesYourNote": {
+    "message": "Tu nota"
+  },
+  "notesLeave": {
+    "message": "Deja una nota"
+  },
+  "notesLeaveNew": {
+    "message": "Dejar una nota nueva"
+  },
+  "notesPlaceholder": {
+    "message": "Comparte un pensamiento…"
+  },
+  "notesAudienceMutual": {
+    "message": "Seguidores que sigues de vuelta"
+  },
+  "notesAudienceClose": {
+    "message": "Mejores amigos"
+  },
+  "notesShare": {
+    "message": "Compartir"
+  },
+  "notesCancel": {
+    "message": "Cancelar"
+  },
+  "notesDelete": {
+    "message": "Eliminar nota"
+  },
+  "notesLike": {
+    "message": "Me gusta"
+  },
+  "notesUnlike": {
+    "message": "Ya no me gusta"
+  },
+  "notesReply": {
+    "message": "Responder"
+  },
+  "notesReplyPlaceholder": {
+    "message": "Responder a esta nota"
+  },
+  "notesMute": {
+    "message": "Silenciar notas"
+  },
+  "notesUnmute": {
+    "message": "Dejar de silenciar notas"
+  },
+  "notesOpenProfile": {
+    "message": "Perfil"
+  },
+  "notesError": {
+    "message": "No se pudieron actualizar las Notas"
   }
 }
