@@ -73,7 +73,7 @@ export const FEATURES = {
   notes: {
     label: 'Notes on web',
     description:
-      'Mute notes from Messages and profile pages, the same way the app does',
+      'Mute notes and open profiles from Notes, the same way the app does',
     category: 'nav',
   },
   feedSwitch: {

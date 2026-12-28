@@ -207,7 +207,7 @@
     "message": "Notas en la web"
   },
   "feature_notes_description": {
-    "message": "Silencia notas en Mensajes y en el perfil, igual que en la app"
+    "message": "Silencia notas y abre perfiles desde las Notas, igual que en la app"
   },
   "notesYourNote": {
     "message": "Tu nota"
@@ -265,6 +265,9 @@
   },
   "notesOpenProfile": {
     "message": "Perfil"
+  },
+  "notesViewProfile": {
+    "message": "Ver perfil"
   },
   "notesError": {
     "message": "No se pudieron actualizar las Notas"
