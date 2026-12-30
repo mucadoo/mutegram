@@ -207,7 +207,7 @@
     "message": "Notes sur le web"
   },
   "feature_notes_description": {
-    "message": "Masque les notes et ouvre les profils depuis les Notes, comme dans l’application"
+    "message": "Masque les notes depuis Messages et le profil, comme dans l’application"
   },
   "notesYourNote": {
     "message": "Votre note"
@@ -265,9 +265,6 @@
   },
   "notesOpenProfile": {
     "message": "Profil"
-  },
-  "notesViewProfile": {
-    "message": "Voir le profil"
   },
   "notesError": {
     "message": "Impossible de mettre à jour les Notes"

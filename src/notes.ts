@@ -1,6 +1,6 @@
 /**
  * Instagram web already shows Notes, including like and reply.
- * MuteGram adds mute/unmute notes and opening the author profile from a note.
+ * MuteGram adds mute/unmute notes on Messages and profile pages.
  */
 
 import { t } from './i18n';
@@ -20,7 +20,6 @@ const MENU_ID = 'mutegram-notes-mute-menu';
 const CONFIRM_ID = 'mutegram-notes-mute-confirm';
 const PROFILE_BTN_ID = 'mutegram-notes-profile-mute';
 const INJECT_ATTR = 'data-mutegram-notes-mute-row';
-const PROFILE_ATTR = 'data-mutegram-notes-profile';
 const MUTED_ATTR = 'data-mutegram-muted-note';
 const MUTED_STORE_KEY = 'mutegram.mutedNoteUsers';
 const HOLD_MS = 500;
@@ -187,7 +186,6 @@ function ensureStyle(): void {
 }
 #${MENU_ID} button { display: block; width: 100%; text-align: left; background: transparent; }
 #${MENU_ID} button:hover { background: rgba(128,128,128,.16); }
-[${PROFILE_ATTR}] { cursor: pointer; }
 #${CONFIRM_ID} .mg-row { display: flex; gap: 8px; justify-content: flex-end; }
 #${CONFIRM_ID} button.primary { background: #ed4956; color: #fff; }
 #${CONFIRM_ID} .mg-error { color: #ed4956; font-size: 12px; margin: 0 0 10px; }
@@ -218,42 +216,10 @@ function removeUi(): void {
   closeMenus();
   document.getElementById(STYLE_ID)?.remove();
   document.getElementById(PROFILE_BTN_ID)?.remove();
-  for (const el of document.querySelectorAll(`[${MUTED_ATTR}], [${INJECT_ATTR}], [${PROFILE_ATTR}]`)) {
+  for (const el of document.querySelectorAll(`[${MUTED_ATTR}], [${INJECT_ATTR}]`)) {
     if (el.hasAttribute(INJECT_ATTR)) el.remove();
-    else if (el instanceof HTMLAnchorElement && el.getAttribute(PROFILE_ATTR) && !el.querySelector('img')) {
-      el.remove();
-    } else {
-      el.removeAttribute(MUTED_ATTR);
-      el.removeAttribute(PROFILE_ATTR);
-    }
+    else el.removeAttribute(MUTED_ATTR);
   }
-}
-
-function openUserProfile(username: string): void {
-  const clean = username.replace(/^@/, '').trim();
-  if (!clean) return;
-  location.assign(`/${clean}/`);
-}
-
-async function usernameForButton(button: HTMLElement): Promise<string> {
-  const fromAlt = usernameFromButton(button);
-  if (fromAlt) return fromAlt;
-  const listed = matchNote(button)?.user.username;
-  if (listed) return listed;
-  await refreshNotes(false);
-  return matchNote(button)?.user.username || usernameFromButton(button);
-}
-
-function clickedTrayProfile(button: HTMLElement, event: MouseEvent): boolean {
-  const target = event.target;
-  if (!(target instanceof Element) || !button.contains(target)) return false;
-  const img = button.querySelector('img');
-  if (!(img instanceof HTMLImageElement)) return false;
-  if (target === img || img.contains(target)) return true;
-  const avatarLink = img.closest('[role="link"]');
-  if (avatarLink instanceof HTMLElement && avatarLink.contains(target)) return true;
-  const avatarBox = (avatarLink instanceof HTMLElement ? avatarLink : img).getBoundingClientRect();
-  return event.clientY >= avatarBox.top - 2;
 }
 
 function usernameFromAlt(alt: string): string {
@@ -398,16 +364,6 @@ function openMuteMenu(target: MuteTarget, x: number, y: number): void {
   menu.id = MENU_ID;
   menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - 200))}px`;
   menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - 80))}px`;
-  if (target.username) {
-    const profile = document.createElement('button');
-    profile.type = 'button';
-    profile.textContent = t('notesViewProfile');
-    profile.addEventListener('click', () => {
-      closeMenus();
-      openUserProfile(target.username);
-    });
-    menu.append(profile);
-  }
   const mute = document.createElement('button');
   mute.type = 'button';
   mute.textContent = isMutedTarget(target) ? t('notesUnmute') : t('notesMute');
@@ -508,17 +464,6 @@ function onClick(event: MouseEvent): void {
   if (document.getElementById(MENU_ID) || document.getElementById(CONFIRM_ID)) closeMenus();
   const button = noteButtonFromEvent(event);
   if (button && !isOwnNoteButton(button)) lastNoteButton = button;
-  if (button && !isOwnNoteButton(button) && clickedTrayProfile(button, event)) {
-    const known = usernameFromButton(button) || matchNote(button)?.user.username || '';
-    event.preventDefault();
-    event.stopPropagation();
-    if (known) openUserProfile(known);
-    else {
-      void usernameForButton(button).then((username) => {
-        if (username) openUserProfile(username);
-      });
-    }
-  }
 }
 
 function onContextMenu(event: MouseEvent): void {
@@ -732,52 +677,12 @@ function injectMuteActionRow(host: HTMLElement, target: MuteTarget): void {
   host.append(row);
 }
 
-function bindProfileOpen(el: HTMLElement, username: string): void {
-  if (!username || el.getAttribute(PROFILE_ATTR) === username) return;
-  el.setAttribute(PROFILE_ATTR, username);
-  el.addEventListener(
-    'click',
-    (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      openUserProfile(username);
-    },
-    true,
-  );
-}
-
-function injectNoteDialogProfile(dialog: HTMLElement, username: string): void {
-  if (!username) return;
-  for (const img of dialog.querySelectorAll('img')) {
-    if (!(img instanceof HTMLImageElement)) continue;
-    const altUser = usernameFromAlt(img.alt);
-    if (altUser && altUser.toLowerCase() !== username.toLowerCase()) continue;
-    if (!altUser && img.getBoundingClientRect().height < 24) continue;
-    const host = img.closest('a, [role="link"], [role="button"]');
-    bindProfileOpen(host instanceof HTMLElement ? host : img, username);
-  }
-  for (const el of dialog.querySelectorAll('a, [role="link"], span, h1, h2')) {
-    if (!(el instanceof HTMLElement) || el.children.length > 0) continue;
-    const text = textOf(el).replace(/^@/, '');
-    if (text.toLowerCase() !== username.toLowerCase()) continue;
-    bindProfileOpen(el, username);
-  }
-  if (dialog.querySelector(`a[href="/${username}/"], a[href="/${username}"]`)) return;
-  if (dialog.querySelector(`[${PROFILE_ATTR}="${username}"]`)) return;
-  const link = document.createElement('a');
-  link.href = `/${username}/`;
-  link.setAttribute(PROFILE_ATTR, username);
-  link.textContent = username;
-  link.style.cssText = 'display:inline-block;margin:8px 16px 0;font:inherit;';
-  dialog.append(link);
-}
-
 function injectNoteDialogMute(): void {
   if (!lastNoteButton || !isInboxPath()) return;
   const dialogs = Array.from(document.querySelectorAll('[role="dialog"]'));
   for (const dialog of dialogs) {
     if (!(dialog instanceof HTMLElement)) continue;
-    if (dialog.id === CONFIRM_ID) continue;
+    if (dialog.id === CONFIRM_ID || dialog.querySelector(`[${INJECT_ATTR}]`)) continue;
     const text = textOf(dialog);
     if (!text) continue;
     const looksLikeNote =
@@ -785,9 +690,8 @@ function injectNoteDialogMute(): void {
       /reply|responder|répondre|rispondi|like|curtir|me gusta|j’aime|mi piace/i.test(text);
     if (!looksLikeNote) continue;
     void resolveTarget(lastNoteButton).then((target) => {
-      if (!target) return;
-      injectNoteDialogProfile(dialog, target.username);
-      if (!dialog.querySelector(`[${INJECT_ATTR}]`)) injectMuteActionRow(dialog, target);
+      if (!target || dialog.querySelector(`[${INJECT_ATTR}]`)) return;
+      injectMuteActionRow(dialog, target);
     });
   }
 }
@@ -852,11 +756,7 @@ export function configureNotes(next: NotesOptions): void {
         const node = record.target;
         return (
           node instanceof Element &&
-          Boolean(
-            node.closest(
-              `#${MENU_ID}, #${CONFIRM_ID}, #${PROFILE_BTN_ID}, [${INJECT_ATTR}], [${PROFILE_ATTR}]`,
-            ),
-          )
+          Boolean(node.closest(`#${MENU_ID}, #${CONFIRM_ID}, #${PROFILE_BTN_ID}, [${INJECT_ATTR}]`))
         );
       });
       if (!ours) scheduleScan();

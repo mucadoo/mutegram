@@ -207,7 +207,7 @@
     "message": "Notes on web"
   },
   "feature_notes_description": {
-    "message": "Mute notes and open profiles from Notes, the same way the app does"
+    "message": "Mute notes from Messages and profile pages, the same way the app does"
   },
   "notesYourNote": {
     "message": "Your note"
@@ -265,9 +265,6 @@
   },
   "notesOpenProfile": {
     "message": "Profile"
-  },
-  "notesViewProfile": {
-    "message": "View profile"
   },
   "notesError": {
     "message": "Could not update Notes"
